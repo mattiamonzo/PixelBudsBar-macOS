@@ -491,6 +491,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             window.contentViewController = controller
             window.title = String(localized: "Pixel Buds Settings")
             window.isReleasedWhenClosed = false
+            window.collectionBehavior.insert(.moveToActiveSpace)
             window.delegate = self
             window.center()
             settingsWindow = window
@@ -506,7 +507,11 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         // as a real app window. We flip back to .accessory on close.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        if let win = settingsWindow {
+            win.collectionBehavior.insert(.moveToActiveSpace)
+            win.center()
+            win.makeKeyAndOrderFront(nil)
+        }
     }
 
     nonisolated func windowWillClose(_ notification: Notification) {
