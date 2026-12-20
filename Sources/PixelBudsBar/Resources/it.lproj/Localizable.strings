@@ -142,3 +142,6 @@
 
 "Force English language" = "Forza lingua inglese";
 "Overrides the system language. The app will relaunch to apply." = "Sostituisce la lingua di sistema. L'app verrà riavviata per applicarla.";
+"System" = "Sistema";
+"Light" = "Chiaro";
+"Dark" = "Scuro";

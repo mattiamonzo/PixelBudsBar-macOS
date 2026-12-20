@@ -4,6 +4,14 @@ import MaestroIOBluetooth
 struct BudsPopoverView: View {
     @ObservedObject var model: BudsViewModel
 
+    @Environment(\.colorScheme) private var colorScheme
+private var panelBackground: Color {
+    colorScheme == .dark
+        ? Color(nsColor: NSColor(calibratedWhite: 0.12, alpha: 0.52))
+        : Color(nsColor: NSColor(calibratedWhite: 0.96, alpha: 0.58))
+}
+
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
@@ -482,7 +490,7 @@ private struct LiquidGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
             content
-                .preferredColorScheme(.dark)
+                
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 22, style: .continuous)

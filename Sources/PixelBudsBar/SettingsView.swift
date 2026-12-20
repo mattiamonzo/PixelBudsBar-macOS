@@ -42,6 +42,7 @@ struct SettingsView: View {
     @ObservedObject var model: BudsViewModel
     @ObservedObject var loginItem: LoginItemManager
     let notifier: LowBatteryNotifier
+    @Binding var appearanceMode: AppearanceMode
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
     @StateObject private var forceEnglishBox = StateBox<Bool>(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en")
@@ -131,6 +132,18 @@ struct SettingsView: View {
                     String(localized: "Avvisa quando un auricolare o la custodia scende al 15% o meno.")
                 )
             }
+
+                Picker(selection: $appearanceMode) {
+                ForEach(AppearanceMode.allCases) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            } label: {
+                labeledRow(
+                    String(localized: "Aspetto"),
+                    String(localized: "Scegli se seguire il sistema o forzare chiaro o scuro.")
+                )
+            }
+            .pickerStyle(.segmented)
 
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },

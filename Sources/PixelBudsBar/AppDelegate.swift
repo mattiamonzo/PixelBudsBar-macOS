@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = BudsViewModel()
     let loginItem = LoginItemManager()
     let lowBatteryNotifier = LowBatteryNotifier()
+    @Published var appearanceMode: AppearanceMode = AppearanceMode.current()
 
 private var statusItem: NSStatusItem!
     private var panel: NSPanel?
@@ -62,6 +63,7 @@ private var statusItem: NSStatusItem!
         // If the user has background monitoring enabled (default ON) acquire
         // a long-lived connection slot now so battery alerts work without
         // requiring the popover to be open.
+        applyAppearanceMode(appearanceMode)
         model.bootstrapBackgroundMonitoring()
 observeBluetoothReconnects()
 
@@ -115,6 +117,31 @@ observeBluetoothReconnects()
         refreshStatusItem()
     }
 
+    
+func applyAppearanceMode(_ mode: AppearanceMode) {
+    appearanceMode = mode
+    mode.apply(to: [panel, contextPanel, settingsWindow])
+}
+
+    
+    private func pinWindowToCurrentSpace(_ window: NSWindow?, center: Bool = false) {
+        guard let window else { return }
+        window.collectionBehavior.remove([.moveToActiveSpace, .canJoinAllSpaces, .stationary])
+        window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
+        if center {
+            if let screen = NSScreen.main ?? NSScreen.screens.first {
+                let frame = screen.visibleFrame
+                let origin = NSPoint(
+                    x: frame.midX - window.frame.width / 2,
+                    y: frame.midY - window.frame.height / 2
+                )
+                window.setFrameOrigin(origin)
+            } else {
+                window.center()
+            }
+        }
+    }
+
     private func configurePopover() {
         let hosting = NSHostingController(rootView: BudsPopoverView(model: model))
         hosting.sizingOptions = .preferredContentSize
@@ -127,7 +154,10 @@ observeBluetoothReconnects()
         )
         p.isOpaque = false
         p.backgroundColor = .clear
+        p.appearance = NSApp.effectiveAppearance
         p.hasShadow = true
+        pinWindowToCurrentSpace(p, center: false)
+    p.appearance = appearanceMode.nsAppearance ?? NSApp.effectiveAppearance
         p.level = .popUpMenu
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         p.delegate = self
@@ -409,7 +439,9 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             )
             p.isOpaque = false
             p.backgroundColor = .clear
+        p.appearance = NSApp.effectiveAppearance
             p.hasShadow = true
+        pinWindowToCurrentSpace(p, center: false)
             p.level = .popUpMenu
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             p.delegate = self
@@ -474,7 +506,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     func openSettings() {
         if settingsWindow == nil {
             let controller = NSHostingController(
-                rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier)
+                rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier, appearanceMode: Binding(get: { self.appearanceMode }, set: { self.applyAppearanceMode($0) }))
             )
             controller.sizingOptions = .preferredContentSize
 
@@ -491,7 +523,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             window.contentViewController = controller
             window.title = String(localized: "Pixel Buds Settings")
             window.isReleasedWhenClosed = false
-            window.collectionBehavior.insert(.moveToActiveSpace)
+            pinWindowToCurrentSpace(window, center: true)
             window.delegate = self
             window.center()
             settingsWindow = window
@@ -673,7 +705,7 @@ private struct ContextGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *) {
             content
-                .preferredColorScheme(.dark)
+                
                 .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -693,7 +725,7 @@ private struct ContextGlassModifier: ViewModifier {
                 )
         } else {
             content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(nsColor: NSColor.windowBackgroundColor)))
         }
     }
 }
