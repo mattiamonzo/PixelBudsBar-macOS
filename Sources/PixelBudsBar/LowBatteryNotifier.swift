@@ -1,100 +1,133 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
-/// Tracks battery levels across snapshot updates and posts a UNNotification
-/// when a bud (or the case) drops below a low-battery threshold for the
-/// first time. Re-arms only after the level recovers past a higher mark, so
-/// noisy readings that flap around the threshold don't spam the user.
-///
-/// Notifications are app-level UX; we keep this class out of `BudsViewModel`
-/// to make it obvious from `AppDelegate` where the side effect originates.
 @MainActor
 final class LowBatteryNotifier {
-    /// Below this percent we surface a notification.
+    static let enabledKey = "pixelBudsBar.lowBatteryNotificationsEnabled"
+
+    var isEnabled: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: Self.enabledKey) == nil {
+                return true
+            }
+            return UserDefaults.standard.bool(forKey: Self.enabledKey)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.enabledKey)
+        }
+    }
+
+    private enum SourceKey: String {
+        case left
+        case right
+        case `case`
+    }
+
     private let lowThreshold = 15
-    /// Hysteresis: a bud must climb back to at least this percent before we
-    /// re-arm. Without the gap, a reading flapping between 14 and 16 would
-    /// re-fire every couple of seconds.
     private let rearmThreshold = 20
 
-    /// Per-bud "armed" flag. Armed → next low reading fires; disarmed →
-    /// silently track until the level crosses `rearmThreshold`.
     private var leftArmed = true
     private var rightArmed = true
     private var caseArmed = true
 
-    /// First time we'd fire, we ask macOS for permission. We do it lazily
-    /// (rather than at app launch) so users who never see a low reading
-    /// don't get an out-of-context system prompt.
-    private var requestedAuthorization = false
+    func process(snapshot: BudsViewModel.BudsSnapshot, isLive: Bool = true) {
+        guard isEnabled else { return }
+        guard isLive else { return }
 
-    func process(snapshot: BudsViewModel.BudsSnapshot) {
-        // Skip a bud while it's actively charging. The user already knows
-        // they docked it; firing a "low battery" right after they put it
-        // in the case is the opposite of useful.
         if !snapshot.leftCharging {
-            leftArmed = step(
+            step(
+                source: .left,
                 level: Int(snapshot.leftBattery),
-                armed: leftArmed,
+                armed: &leftArmed,
                 label: String(localized: "Left bud")
             )
         }
         if !snapshot.rightCharging {
-            rightArmed = step(
+            step(
+                source: .right,
                 level: Int(snapshot.rightBattery),
-                armed: rightArmed,
+                armed: &rightArmed,
                 label: String(localized: "Right bud")
             )
         }
-        // For the case we don't fire while it's plugged into a charger.
-        // `caseChargingKnown` gates on whether we have a reading at all.
         if snapshot.caseChargingKnown && !snapshot.caseCharging {
-            caseArmed = step(
+            step(
+                source: .case,
                 level: Int(snapshot.caseBattery),
-                armed: caseArmed,
+                armed: &caseArmed,
                 label: String(localized: "Case")
             )
         }
     }
 
-    /// Computes the new armed state for a single bud given the latest level.
-    /// Returns the new armed value so the caller can store it.
-    private func step(level: Int, armed: Bool, label: String) -> Bool {
-        if armed && level <= lowThreshold {
-            fire(label: label, level: level)
-            return false
+    private func step(source: SourceKey, level: Int, armed: inout Bool, label: String) {
+        if armed && level > 0 && level <= lowThreshold {
+            armed = false
+            postNotification(source: source, label: label, level: level)
+            return
         }
         if !armed && level >= rearmThreshold {
-            return true
+            armed = true
         }
-        return armed
     }
 
-    private func fire(label: String, level: Int) {
-        ensureAuthorization()
-        let content = UNMutableNotificationContent()
-        content.title = String(localized: "\(label) battery low")
-        content.body = String(localized: "\(level)% remaining — consider charging soon.")
-        content.sound = .default
-        // Use a stable identifier per source so re-firing (in the rare case
-        // hysteresis re-arms and the level dips again) replaces the previous
-        // notification in Notification Center rather than stacking.
-        let request = UNNotificationRequest(
-            identifier: "pixelBudsBar.lowBattery.\(label)",
-            content: content,
-            trigger: nil
-        )
-        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    private func postNotification(source: SourceKey, label: String, level: Int) {
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { [weak self] settings in
+            guard let self else { return }
+
+            let deliver = {
+                let content = UNMutableNotificationContent()
+                content.title = String(localized: "\(label) battery low")
+                content.body = String(localized: "\(level)% remaining — consider charging soon.")
+                content.sound = .default
+                content.threadIdentifier = "pixelBudsBar.lowBattery"
+
+                let request = UNNotificationRequest(
+                    identifier: "pixelBudsBar.lowBattery.\(source.rawValue)",
+                    content: content,
+                    trigger: nil
+                )
+                UNUserNotificationCenter.current().add(request) { error in
+                    if let error {
+                        Task { @MainActor in
+                            self.rearm(source: source)
+                        }
+                        #if DEBUG
+                        print("LowBatteryNotifier add error: \(error)")
+                        #endif
+                    }
+                }
+            }
+
+            switch settings.authorizationStatus {
+            case .authorized, .provisional:
+                deliver()
+            case .notDetermined:
+                center.requestAuthorization(options: [.alert, .sound]) { granted, error in
+                    if granted && error == nil {
+                        deliver()
+                    } else {
+                        Task { @MainActor in
+                            self.rearm(source: source)
+                        }
+                    }
+                }
+            case .denied, .ephemeral:
+                Task { @MainActor in
+                    self.rearm(source: source)
+                }
+            @unknown default:
+                break
+            }
+        }
     }
 
-    private func ensureAuthorization() {
-        guard !requestedAuthorization else { return }
-        requestedAuthorization = true
-        UNUserNotificationCenter.current().requestAuthorization(
-            options: [.alert, .sound]
-        ) { _, _ in
-            // We don't track the result; if the user denies, the next
-            // `add(...)` call silently drops and nothing bad happens.
+    private func rearm(source: SourceKey) {
+        switch source {
+        case .left: leftArmed = true
+        case .right: rightArmed = true
+        case .case: caseArmed = true
         }
     }
 }

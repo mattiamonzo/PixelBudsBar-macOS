@@ -5,31 +5,19 @@ struct BudsPopoverView: View {
     @ObservedObject var model: BudsViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             header
-            Divider()
 
             if let snap = model.snapshot {
                 let live = model.showsLiveData
-                if !live {
+                if !live && model.connectionState != .notConnected && model.connectionState != .connecting {
                     notLiveNotice(since: snap.updatedAt)
-                } else if snap.anyStale {
-                    staleNotice(snap)
                 }
                 batteryRows(snap, live: live)
-                if live && snap.bothInCase {
-                    inCaseHint
+                if live && !snap.bothInCase {
+                    ancControl(snap)
                 }
-                Divider()
-                ancControl(snap)
-                    .disabled(!live)
-            } else if model.connectionState == .notConnected {
-                Label(String(localized: "Connect your Pixel Buds to this Mac to see their battery.",
-                             comment: "Shown before the first reading when the buds aren't connected"),
-                      systemImage: "antenna.radiowaves.left.and.right.slash")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+
             } else if case .error(let message) = model.connectionState {
                 errorView(message)
             } else {
@@ -40,11 +28,11 @@ struct BudsPopoverView: View {
                 writeErrorBanner(writeError)
             }
 
-            Spacer(minLength: 0)
-            footer
+
         }
         .padding(16)
-        .frame(width: 280)
+        .frame(width: 296)
+        .modifier(LiquidGlassModifier())
         .onAppear { model.acquireConnection() }
         .onDisappear { model.releaseConnection() }
     }
@@ -89,10 +77,7 @@ struct BudsPopoverView: View {
                     .controlSize(.small)
                     .padding(.top, 2)
                 }
-                Text("Last seen \(since, format: .relative(presentation: .named)), at \(since, format: .dateTime.hour().minute())",
-                     comment: "When the shown battery levels were last read")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+
             }
             Spacer(minLength: 0)
         }
@@ -178,12 +163,15 @@ struct BudsPopoverView: View {
     }
 
     private var header: some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 2) {
             Text(model.snapshot?.deviceName ?? "Pixel Buds")
-                .font(.headline)
-            Spacer()
+                .font(.system(size: 14, weight: .semibold))
+                .lineLimit(1)
             statusIndicator
+                .font(.system(size: 11))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 2)
     }
 
     private var statusIndicator: some View {
@@ -262,7 +250,7 @@ struct BudsPopoverView: View {
     }
 
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             BatteryRow(
                 label: String(localized: "Left", comment: "Earbud side label"),
                 percent: Int(snap.leftBattery),
@@ -277,7 +265,14 @@ struct BudsPopoverView: View {
                 placement: snap.rightInCase ? String(localized: "in case", comment: "Earbud placement label") : nil,
                 stale: snap.rightStale || !live
             )
-            if snap.caseChargingKnown {
+            let defaults = UserDefaults.standard
+            let caseKey = "lastKnownCaseBattery"
+            let timeKey = "lastKnownCaseTime"
+            let maxAge: TimeInterval = 6 * 3600 // 6 ore: dopo sparisce come sul Pixel
+
+            if snap.caseChargingKnown && snap.caseBattery > 0 {
+                let _ = defaults.set(Int(snap.caseBattery), forKey: caseKey)
+                let _ = defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
                 BatteryRow(
                     label: String(localized: "Case", comment: "Battery case label"),
                     percent: Int(snap.caseBattery),
@@ -285,26 +280,100 @@ struct BudsPopoverView: View {
                     placement: nil,
                     stale: snap.caseStale || !live
                 )
+            } else {
+                let savedPct = defaults.integer(forKey: caseKey)
+                let savedTime = defaults.double(forKey: timeKey)
+                let isFresh = savedTime > 0 && (Date().timeIntervalSince1970 - savedTime) < maxAge
+                if savedPct > 0 && isFresh {
+                    BatteryRow(
+                        label: String(localized: "Case", comment: "Battery case label"),
+                        percent: savedPct,
+                        charging: false,
+                        placement: nil,
+                        stale: true
+                    )
+                }
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(.white.opacity(0.08))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(.white.opacity(0.10), lineWidth: 0.5)
+                )
+        )
     }
 
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let modes: [(MaestroPw_AncState, LocalizedStringKey, Color)] = {
+            var list: [(MaestroPw_AncState, LocalizedStringKey, Color)] = [
+                (.off, "Off", .gray.opacity(0.55)),
+                (.active, "ANC", .blue),
+                (.aware, "Transparency", .green),
+            ]
+            if snap.supportsAdaptiveAnc {
+                list.append((.adaptive, "Adaptive", .purple))
+            }
+            return list
+        }()
+
+        return VStack(alignment: .leading, spacing: 6) {
             Text("Noise Control", comment: "ANC section title").font(.subheadline)
-            Picker("", selection: ancBinding(snap)) {
-                Text("Off", comment: "ANC mode off").tag(MaestroPw_AncState.off)
-                Text("ANC", comment: "ANC mode active — noise cancellation").tag(MaestroPw_AncState.active)
-                Text("Transparency", comment: "ANC mode aware/transparency").tag(MaestroPw_AncState.aware)
-                if snap.supportsAdaptiveAnc {
-                    Text("Adaptive", comment: "ANC mode adaptive").tag(MaestroPw_AncState.adaptive)
+            HStack(spacing: 2) {
+                ForEach(modes, id: \.0) { mode, label, color in
+                    let isSelected = snap.anc == mode
+                    Button {
+                        ancBinding(snap).wrappedValue = mode
+                    } label: {
+                        Text(label)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(isSelected ? .white : .secondary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.vertical, 5)
+                            .padding(.horizontal, 9)
+                            .frame(maxWidth: .infinity)
+                            .background {
+                                if isSelected {
+                                    if #available(macOS 26.0, *) {
+                                        Capsule()
+                                            .fill(color.opacity(0.82))
+                                            .overlay(
+                                                Capsule()
+                                                    .strokeBorder(
+                                                        LinearGradient(
+                                                            colors: [.white.opacity(0.38), .white.opacity(0.08)],
+                                                            startPoint: .top,
+                                                            endPoint: .bottom
+                                                        ),
+                                                        lineWidth: 0.7
+                                                    )
+                                            )
+                                            .glassEffect(.regular.tint(color.opacity(0.25)), in: Capsule())
+                                    } else {
+                                        Capsule()
+                                            .fill(color.opacity(0.88))
+                                    }
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(snap.bothInCase)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            // Firmware refuses ANC writes while both buds are docked, so we
-            // disable the picker and let the in-case banner explain why.
-            .disabled(snap.bothInCase)
+            .padding(3)
+            .background(
+                Capsule()
+                    .fill(.white.opacity(0.08))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                    )
+            )
+            .opacity(snap.bothInCase ? 0.5 : 1.0)
         }
     }
 
@@ -335,38 +404,6 @@ struct BudsPopoverView: View {
             set: { model.setAnc($0) }
         )
     }
-
-    private var footer: some View {
-        HStack(spacing: 8) {
-            if let s = model.snapshot {
-                Text("Updated \(s.updatedAt, format: .dateTime.hour().minute().second())")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button {
-                model.forceReconnect()
-            } label: {
-                Image(systemName: "arrow.clockwise")
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-            .help("Reconnect")
-            Button {
-                NotificationCenter.default.post(name: .openPixelBudsSettings, object: nil)
-            } label: {
-                Image(systemName: "gearshape")
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-            .help("Settings…")
-            Button(String(localized: "Quit", comment: "Quit application button")) {
-                NSApplication.shared.terminate(nil)
-            }
-            .buttonStyle(.borderless)
-            .controlSize(.small)
-        }
-    }
 }
 
 private struct BatteryRow: View {
@@ -382,21 +419,31 @@ private struct BatteryRow: View {
     /// bolt or placement text comes and goes:
     /// label · placement · bolt · percent (room for "100%") · bar (fills the rest).
     var body: some View {
-        HStack(spacing: 6) {
-            Text(label).frame(width: 40, alignment: .leading)
-            Text(placement ?? "")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label)
+                    .font(.system(size: 13, weight: .medium))
+                    .lineLimit(1)
+                if let placement {
+                    Text(placement)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "bolt.fill")
                 .foregroundStyle(.green)
                 .imageScale(.small)
                 .opacity(charging && !stale ? 1 : 0)
                 .frame(width: 12)
             Text("\(percent)%")
-                .font(.system(.body, design: .monospaced))
-                .frame(width: 40, alignment: .trailing)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .monospacedDigit()
+                .frame(width: 36, alignment: .trailing)
             BatteryBar(percent: percent, charging: charging)
+                .frame(width: 72)
         }
         .opacity(stale ? 0.4 : 1)
     }
@@ -419,13 +466,42 @@ private struct BatteryBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 3)
+                Capsule()
                     .fill(.quaternary)
-                RoundedRectangle(cornerRadius: 3)
+                Capsule()
                     .fill(color)
                     .frame(width: geo.size.width * fraction)
             }
         }
-        .frame(height: 10)
+        .frame(height: 7)
+    }
+}
+
+
+private struct LiquidGlassModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .preferredColorScheme(.dark)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(0.55),
+                                    .white.opacity(0.10),
+                                    .white.opacity(0.06),
+                                    .white.opacity(0.35)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.75
+                        )
+                )
+        } else {
+            content
+        }
     }
 }

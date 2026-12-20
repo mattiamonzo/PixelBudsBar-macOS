@@ -1,4 +1,10 @@
 import SwiftUI
+
+private final class StateBox<T>: ObservableObject {
+    @Published var value: T
+    init(_ value: T) { self.value = value }
+}
+
 import MaestroIOBluetooth
 
 // MARK: - Tab enum
@@ -35,9 +41,12 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var model: BudsViewModel
     @ObservedObject var loginItem: LoginItemManager
+    let notifier: LowBatteryNotifier
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
-    @State private var selectedTab: SettingsTab? = .general
+    @StateObject private var forceEnglishBox = StateBox<Bool>(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en")
+    @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
+    private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
 
     var body: some View {
         NavigationSplitView {
@@ -45,17 +54,17 @@ struct SettingsView: View {
             // the selection binding type (SettingsTab?) so clicks actually
             // update $selectedTab. Without it the shorthand picks up
             // Identifiable.ID (String) and clicks compile but never track.
-            List(SettingsTab.allCases, id: \.self, selection: $selectedTab) { tab in
+            List(SettingsTab.allCases, id: \.self, selection: $selectedTabBox.value) { tab in
                 Label(tab.localizedLabel, systemImage: tab.icon)
                     .padding(.vertical, 2)
             }
-            .navigationSplitViewColumnWidth(min: 150, ideal: 175, max: 220)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 240)
         } detail: {
             detailContent
-                .frame(minWidth: 480, minHeight: 480)
+                    .frame(minWidth: 480, minHeight: 480)
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 680, idealWidth: 720, minHeight: 580, idealHeight: 780)
+        .frame(minWidth: 700, idealWidth: 740, minHeight: 580, idealHeight: 780)
         .onAppear { loginItem.refresh() }
     }
 
@@ -114,6 +123,16 @@ struct SettingsView: View {
                     )
                 }
                 Toggle(isOn: Binding(
+                get: { notifier.isEnabled },
+                set: { notifier.isEnabled = $0 }
+            )) {
+                labeledRow(
+                    String(localized: "Notifiche batteria scarica"),
+                    String(localized: "Avvisa quando un auricolare o la custodia scende al 15% o meno.")
+                )
+            }
+
+                Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
                     set: { loginItem.setEnabled($0) }
                 )) {
@@ -123,6 +142,31 @@ struct SettingsView: View {
                     labeledRow(
                         String(localized: "Open popover at launch"),
                         String(localized: "Pops the menu-bar popover every time the app starts so battery and connection are visible at a glance. Turn off for a quiet launch.")
+                    )
+                }
+                Toggle(isOn: Binding(
+                    get: { forceEnglishBox.value },
+                    set: { newValue in
+                        forceEnglishBox.value = newValue
+                        if newValue {
+                            UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
+                        } else {
+                            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                        }
+                        UserDefaults.standard.synchronize()
+                        let url = Bundle.main.bundleURL
+                        let config = NSWorkspace.OpenConfiguration()
+                        config.createsNewApplicationInstance = true
+                        NSWorkspace.shared.openApplication(at: url, configuration: config) { _, _ in
+                            DispatchQueue.main.async {
+                                NSApp.terminate(nil)
+                            }
+                        }
+                    }
+                )) {
+                    labeledRow(
+                        String(localized: "Force English language"),
+                        String(localized: "Overrides the system language. The app will relaunch to apply.")
                     )
                 }
                 if loginItem.state == .requiresApproval {
@@ -308,6 +352,7 @@ struct SettingsView: View {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
+
         }
     }
 
@@ -447,7 +492,8 @@ struct SettingsView: View {
 /// write per gesture (on slider release) instead of one per tick.
 private struct EqualizerSection: View {
     @ObservedObject var model: BudsViewModel
-    @State private var inProgress: MaestroPw_EqBands?
+    @StateObject private var inProgressBox = StateBox<MaestroPw_EqBands?>(nil)
+    private var inProgress: MaestroPw_EqBands? { get { inProgressBox.value } nonmutating set { inProgressBox.value = newValue } }
 
     var body: some View {
         Section("Equalizer") {
@@ -651,7 +697,8 @@ private struct EqBarView: View {
 /// -100…+99 centred at 0.
 private struct BalanceSection: View {
     @ObservedObject var model: BudsViewModel
-    @State private var inProgress: Int?
+    @StateObject private var inProgressBox = StateBox<Int?>(nil)
+    private var inProgress: Int? { get { inProgressBox.value } nonmutating set { inProgressBox.value = newValue } }
 
     var body: some View {
         Section("Balance") {
@@ -750,5 +797,7 @@ private struct HearingHealthSection: View {
                 ProgressView().controlSize(.small)
             }
         }
+
     }
 }
+

@@ -25,10 +25,13 @@ extension Notification.Name {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = BudsViewModel()
     let loginItem = LoginItemManager()
-    private let lowBatteryNotifier = LowBatteryNotifier()
+    let lowBatteryNotifier = LowBatteryNotifier()
 
-    private var statusItem: NSStatusItem!
-    private let popover = NSPopover()
+private var statusItem: NSStatusItem!
+    private var panel: NSPanel?
+    private var contextPanel: NSPanel?
+    private var clickOutsideMonitor: Any?
+    private var lastCloseTime: Date = .distantPast
     private var cancellables: Set<AnyCancellable> = []
 
     /// Retains the IOBluetooth baseband-connect subscription. When the buds
@@ -60,8 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         // a long-lived connection slot now so battery alerts work without
         // requiring the popover to be open.
         model.bootstrapBackgroundMonitoring()
-
-        observeBluetoothReconnects()
+observeBluetoothReconnects()
 
         NotificationCenter.default.addObserver(
             forName: .openPixelBudsSettings,
@@ -114,13 +116,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func configurePopover() {
-        popover.behavior = .transient
-        popover.animates = true
         let hosting = NSHostingController(rootView: BudsPopoverView(model: model))
-        // Let the popover size itself to whatever SwiftUI's intrinsic content
-        // size happens to be (depends on number of battery rows, error state, etc.)
         hosting.sizingOptions = .preferredContentSize
-        popover.contentViewController = hosting
+
+        let p = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 280, height: 200),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.level = .popUpMenu
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.delegate = self
+        p.contentViewController = hosting
+        panel = p
     }
 
     private func observeModel() {
@@ -139,7 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] snap in
-                self?.lowBatteryNotifier.process(snapshot: snap)
+                guard let self else { return }
+lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             }
             .store(in: &cancellables)
     }
@@ -193,26 +206,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.title = ""
         } else {
             // ANC badge: only show a colored dot when ANC is actively doing
-            // something (Off/Unknown get no dot).
-            // Until we have a live session, the snapshot is from the last one:
-            // draw empty outlines rather than old levels that look current.
-            let live = model.showsLiveData
-            let s = model.snapshot
-            let ancBadge = live ? Self.ancBadgeColor(for: s?.anc) : nil
-            let left = s.map { Gauge(level: $0.leftBattery, charging: $0.leftCharging, stale: $0.leftStale || !live) }
-            let right = s.map { Gauge(level: $0.rightBattery, charging: $0.rightCharging, stale: $0.rightStale || !live) }
-            button.image = Self.budsIcon(left: left, right: right, ancBadge: ancBadge)
+            // something. For Off/Unknown we keep the plain template so the
+            // icon still inverts on click and follows label color naturally.
+            let ancBadge = Self.ancBadgeColor(for: model.snapshot?.anc)
+            let lowBattery = Self.hasLowBattery(snapshot: model.snapshot)
+            button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData)
             button.title = ""
-            button.setAccessibilityLabel(Self.accessibilityLabel(left: left, right: right))
         }
-    }
-
-    private static func accessibilityLabel(left: Gauge?, right: Gauge?) -> String {
-        func describe(_ g: Gauge?) -> String {
-            guard let g, g.isKnown else { return String(localized: "unknown") }
-            return g.charging ? "\(g.level)%, charging" : "\(g.level)%"
-        }
-        return String(localized: "Pixel Buds: left \(describe(left)), right \(describe(right))")
     }
 
     private static func ancBadgeColor(for state: MaestroPw_AncState?) -> NSColor? {
@@ -224,6 +224,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    /// True when any non-charging source (left, right, case) is at or below
+    /// the same threshold the notifier uses (15%). We deliberately skip a bud
+    /// that's actively charging — same reasoning as LowBatteryNotifier: the
+    /// user just docked it, surfacing a "low" indicator is noise. A stale bud
+    /// is asleep in a closed case, which is charging it, so it's skipped too.
+    private static func hasLowBattery(snapshot: BudsViewModel.BudsSnapshot?) -> Bool {
+        guard let s = snapshot else { return false }
+        let threshold: Int32 = 15
+        if !s.leftCharging && !s.leftStale && s.leftBattery > 0 && s.leftBattery <= threshold { return true }
+        if !s.rightCharging && !s.rightStale && s.rightBattery > 0 && s.rightBattery <= threshold { return true }
+        if s.caseChargingKnown && !s.caseCharging && s.caseBattery > 0 && s.caseBattery <= threshold {
+            return true
+        }
+        return false
+    }
 
     // MARK: - Popover lifecycle
 
@@ -235,18 +250,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             showContextMenu()
             return
         }
-        if popover.isShown {
-            popover.performClose(sender)
-        } else {
+        if contextPanel?.isVisible == true {
+            closeContextPanel()
+            return
+        }
+        if panel?.isVisible == true {
+            closePanel()
+        } else if Date().timeIntervalSince(lastCloseTime) > 0.25 {
             showPopover()
         }
     }
 
     private func showPopover() {
-        guard let button = statusItem?.button else { return }
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        // Bring the popover's window to front so it doesn't render behind other apps.
-        popover.contentViewController?.view.window?.makeKey()
+        guard let button = statusItem?.button,
+              let btnWindow = button.window,
+              let p = panel else { return }
+
+        // Aggiorna la dimensione al contenuto SwiftUI corrente
+        if let vc = p.contentViewController {
+            let size = vc.view.fittingSize
+            p.setContentSize(size)
+        }
+
+        let rectOnScreen = btnWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        var x = rectOnScreen.midX - p.frame.width / 2
+        var y = rectOnScreen.minY - p.frame.height - 6
+        if let screen = btnWindow.screen ?? NSScreen.main {
+            let vf = screen.visibleFrame
+            let margin: CGFloat = 8
+            x = max(vf.minX + margin, min(x, vf.maxX - p.frame.width - margin))
+            y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
+        }
+        p.setFrameOrigin(NSPoint(x: x, y: y))
+        p.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        if let m = clickOutsideMonitor {
+            NSEvent.removeMonitor(m)
+        }
+        clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.closePanel()
+        }
+    }
+
+    private func closePanel() {
+        guard panel?.isVisible == true else { return }
+        lastCloseTime = Date()
+        panel?.orderOut(nil)
+        if let m = clickOutsideMonitor {
+            NSEvent.removeMonitor(m)
+            clickOutsideMonitor = nil
+        }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        if let win = notification.object as? NSPanel {
+            if win === panel { closePanel() }
+            if win === contextPanel { closeContextPanel() }
+        }
     }
 
     /// Builds the app's main menu bar. The SwiftUI `App` wrapper used to
@@ -265,7 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appMenu = NSMenu(title: appName)
 
         let settingsItem = NSMenuItem(
-            title: "Settings…",
+            title: String(localized: "Settings…"),
             action: #selector(menuOpenSettings),
             keyEquivalent: ","
         )
@@ -319,43 +380,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Builds and displays the right-click NSMenu next to the status item.
     /// Built fresh each time it's shown.
     private func showContextMenu() {
-        guard let statusItem else { return }
-        let menu = NSMenu()
+        guard let button = statusItem?.button, let btnWindow = button.window else { return }
+        closePanel()
 
-        let reconnectItem = NSMenuItem(
-            title: "Reconnect",
-            action: #selector(menuReconnect),
-            keyEquivalent: ""
-        )
-        reconnectItem.target = self
-        menu.addItem(reconnectItem)
+        if contextPanel == nil {
+            let view = GlassContextMenuView(
+                onReconnect: { [weak self] in
+                    self?.closeContextPanel()
+                    self?.menuReconnect()
+                },
+                onSettings: { [weak self] in
+                    self?.closeContextPanel()
+                    self?.menuOpenSettings()
+                },
+                onQuit: { [weak self] in
+                    self?.closeContextPanel()
+                    self?.menuQuit()
+                }
+            )
+            let hosting = NSHostingController(rootView: view)
+            hosting.sizingOptions = .preferredContentSize
 
-        menu.addItem(.separator())
+            let p = NSPanel(
+                contentRect: NSRect(x: 0, y: 0, width: 220, height: 120),
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            p.isOpaque = false
+            p.backgroundColor = .clear
+            p.hasShadow = true
+            p.level = .popUpMenu
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            p.delegate = self
+            p.contentViewController = hosting
+            contextPanel = p
+        }
 
-        let settingsItem = NSMenuItem(
-            title: "Settings…",
-            action: #selector(menuOpenSettings),
-            keyEquivalent: ","
-        )
-        settingsItem.target = self
-        menu.addItem(settingsItem)
+        guard let p = contextPanel else { return }
+        if let vc = p.contentViewController {
+            p.setContentSize(vc.view.fittingSize)
+        }
 
-        menu.addItem(.separator())
+        let rectOnScreen = btnWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        var x = rectOnScreen.midX - p.frame.width / 2
+        var y = rectOnScreen.minY - p.frame.height - 6
+        if let screen = btnWindow.screen ?? NSScreen.main {
+            let vf = screen.visibleFrame
+            let margin: CGFloat = 8
+            x = max(vf.minX + margin, min(x, vf.maxX - p.frame.width - margin))
+            y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
+        }
+        p.setFrameOrigin(NSPoint(x: x, y: y))
+        p.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
 
-        let quitItem = NSMenuItem(
-            title: "Quit Pixel Buds Bar",
-            action: #selector(menuQuit),
-            keyEquivalent: "q"
-        )
-        quitItem.target = self
-        menu.addItem(quitItem)
+        if let m = clickOutsideMonitor {
+            NSEvent.removeMonitor(m)
+        }
+        clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.closePanel()
+            self?.closeContextPanel()
+        }
+    }
 
-        // Attach + pop + detach: setting `statusItem.menu = nil` after the
-        // user dismisses the menu means the next left-click still opens the
-        // popover (otherwise AppKit would re-show this menu).
-        statusItem.menu = menu
-        statusItem.button?.performClick(nil)
-        statusItem.menu = nil
+    private func closeContextPanel() {
+        guard contextPanel?.isVisible == true else { return }
+        lastCloseTime = Date()
+        contextPanel?.orderOut(nil)
+        if let m = clickOutsideMonitor {
+            NSEvent.removeMonitor(m)
+            clickOutsideMonitor = nil
+        }
     }
 
     @objc private func menuReconnect() {
@@ -378,7 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func openSettings() {
         if settingsWindow == nil {
             let controller = NSHostingController(
-                rootView: SettingsView(model: model, loginItem: loginItem)
+                rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier)
             )
             controller.sizingOptions = .preferredContentSize
 
@@ -387,13 +483,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // The sidebar layout asks for ~720×780 via its idealWidth/idealHeight;
             // matching the initial rect avoids a visible reflow on first open.
             let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 720, height: 780),
+                contentRect: NSRect(x: 0, y: 0, width: 740, height: 780),
                 styleMask: [.titled, .closable, .resizable],
                 backing: .buffered,
                 defer: false
             )
             window.contentViewController = controller
-            window.title = "Pixel Buds Settings"
+            window.title = String(localized: "Pixel Buds Settings")
             window.isReleasedWhenClosed = false
             window.delegate = self
             window.center()
@@ -427,62 +523,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    // MARK: - Menu-bar icon
+    // MARK: - Resources
 
-    /// One bud's battery as drawn in the menu bar.
-    struct Gauge {
-        var level: Int32
-        var charging: Bool
-        /// Last-known level from a closed case (see BudsSnapshot.leftStale).
-        var stale: Bool
-        /// A bud asleep in a closed case reports 0; draw that as unknown, not flat.
-        var isKnown: Bool { level > 0 && !stale }
-    }
+    private static let iconSize = NSSize(width: 18, height: 18)
 
-    /// Same threshold as LowBatteryNotifier.
-    private static let lowBatteryThreshold: Int32 = 15
-    private static let barSize = NSSize(width: 5.5, height: 12)
-    private static let barGap: CGFloat = 2.5
-    private static let iconHeight: CGFloat = 18
+    /// Raw template glyph loaded once from the resource bundle. Kept as a
+    /// template image so it follows the menu bar tint when used without a
+    /// badge (Off/Unknown ANC).
+    private static let budsTemplate: NSImage? = {
+        for bundle in [Bundle.main, Bundle.module] {
+            if let url = bundle.url(forResource: "BudsTemplate", withExtension: "png"),
+               let img = NSImage(contentsOf: url) {
+                img.size = iconSize
+                img.isTemplate = true
+                return img
+            }
+        }
+        return nil
+    }()
 
-    private static let headphones: NSImage? = NSImage(
-        systemSymbolName: "headphones",
-        accessibilityDescription: nil
-    )?.withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
+    /// Compose the menu-bar icon with optional badges:
+    /// - `ancBadge`: bottom-right colored dot reflecting current ANC state.
+    /// - `lowBattery`: top-right red dot when any source is below the
+    ///   notifier's threshold. Stays visible regardless of the popover state.
+    /// When neither badge is set, returns the bare template so AppKit keeps
+    /// handling tinting and click-inversion natively.
+    private static func budsIcon(ancBadge: NSColor?, lowBattery: Bool, connected: Bool) -> NSImage? {
+        guard let template = budsTemplate else { return nil }
 
-    /// Headphones glyph flanked by a small vertical battery for each bud,
-    /// left bud on the left, styled after the iPad status bar:
-    /// - fill height is the level; label colour, red at or below 15%, green
-    ///   while charging
-    /// - an empty, faint outline when the level is unknown (asleep in a closed
-    ///   case, or not connected yet)
-    /// - `ancBadge`: coloured dot for the current ANC mode, in the empty space
-    ///   between the ear cups.
-    private static func budsIcon(left: Gauge?, right: Gauge?, ancBadge: NSColor?) -> NSImage? {
-        guard let glyph = headphones else { return nil }
-        let glyphSize = glyph.size
-        let size = NSSize(width: barSize.width * 2 + barGap * 2 + glyphSize.width, height: iconHeight)
-
+        let size = iconSize
         let composite = NSImage(size: size, flipped: false) { rect in
-            let barY = (rect.height - barSize.height) / 2
-            drawBattery(left, in: NSRect(origin: NSPoint(x: 0, y: barY), size: barSize))
-            drawBattery(right, in: NSRect(origin: NSPoint(x: rect.maxX - barSize.width, y: barY), size: barSize))
+            // 1. Colorata quando connesse, attenuata quando disconnesse.
+            (connected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.40)).setFill()
+            rect.fill()
+            template.draw(in: rect,
+                          from: .zero,
+                          operation: .destinationIn,
+                          fraction: 1.0)
 
-            let glyphRect = NSRect(x: barSize.width + barGap,
-                                   y: (rect.height - glyphSize.height) / 2,
-                                   width: glyphSize.width, height: glyphSize.height)
-            // Tint the glyph: draw it, then paint label colour over its alpha.
-            NSGraphicsContext.saveGraphicsState()
-            glyph.draw(in: glyphRect)
-            NSColor.labelColor.setFill()
-            glyphRect.fill(using: .sourceAtop)
-            NSGraphicsContext.restoreGraphicsState()
-
+            // 2. Draw each badge in its own corner. The halo punch + colored
+            //    fill pattern is identical for both — only the corner differs.
+            let dotSize: CGFloat = 7
+            let inset: CGFloat = 0.5
             if let badge = ancBadge {
-                let dotSize: CGFloat = 4.5
-                badge.setFill()
-                NSBezierPath(ovalIn: NSRect(x: glyphRect.midX - dotSize / 2, y: glyphRect.minY + 1,
-                                            width: dotSize, height: dotSize)).fill()
+                let dotRect = NSRect(
+                    x: rect.maxX - dotSize - inset,
+                    y: rect.minY + inset,
+                    width: dotSize,
+                    height: dotSize
+                )
+                drawBadgeDot(in: dotRect, color: badge)
+            }
+            if lowBattery {
+                let dotRect = NSRect(
+                    x: rect.maxX - dotSize - inset,
+                    y: rect.maxY - dotSize - inset,
+                    width: dotSize,
+                    height: dotSize
+                )
+                drawBadgeDot(in: dotRect, color: .systemRed)
             }
             return true
         }
@@ -494,34 +593,102 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return composite
     }
 
-    /// A tiny upright battery: outlined body with a nub on top, filled from
-    /// the bottom by `gauge.level`.
-    private static func drawBattery(_ gauge: Gauge?, in rect: NSRect) {
-        let known = gauge?.isKnown ?? false
-        let outline = NSColor.labelColor.withAlphaComponent(known ? 0.6 : 0.3)
+    /// Punch a transparent halo + fill a colored dot. Shared by the ANC and
+    /// low-battery badges so they look consistent when both are visible.
+    private static func drawBadgeDot(in dotRect: NSRect, color: NSColor) {
+        let haloRect = dotRect.insetBy(dx: -1.5, dy: -1.5)
+        NSColor.clear.setFill()
+        let halo = NSBezierPath(ovalIn: haloRect)
+        NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+        halo.fill()
+        NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
 
-        let nubHeight: CGFloat = 1.5
-        let nub = NSRect(x: rect.midX - 1, y: rect.maxY - nubHeight, width: 2, height: nubHeight)
-        outline.setFill()
-        NSBezierPath(roundedRect: nub, xRadius: 0.5, yRadius: 0.5).fill()
-
-        let body = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - nubHeight)
-            .insetBy(dx: 0.5, dy: 0.5)
-        let frame = NSBezierPath(roundedRect: body, xRadius: 1.2, yRadius: 1.2)
-        frame.lineWidth = 1
-        outline.setStroke()
-        frame.stroke()
-
-        guard let gauge, known else { return }
-        let inner = body.insetBy(dx: 1.25, dy: 1.25)
-        let fraction = CGFloat(min(100, max(0, gauge.level))) / 100
-        // At least 2pt so a nearly flat bud still shows a visible red sliver.
-        let fill = NSRect(x: inner.minX, y: inner.minY,
-                          width: inner.width, height: max(2, inner.height * fraction))
-        let color: NSColor = gauge.charging ? .systemGreen
-            : gauge.level <= lowBatteryThreshold ? .systemRed
-            : .labelColor
         color.setFill()
-        NSBezierPath(roundedRect: fill, xRadius: 0.5, yRadius: 0.5).fill()
+        NSBezierPath(ovalIn: dotRect).fill()
+    }
+}
+
+
+private struct GlassContextMenuView: View {
+    let onReconnect: () -> Void
+    let onSettings: () -> Void
+    let onQuit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            menuRow(title: String(localized: "Reconnect"), shortcut: nil, action: onReconnect)
+            Divider()
+                .overlay(.white.opacity(0.12))
+                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+            menuRow(title: String(localized: "Settings…"), shortcut: "⌘,", action: onSettings)
+            Divider()
+                .overlay(.white.opacity(0.12))
+                .padding(.vertical, 3)
+                .padding(.horizontal, 8)
+            menuRow(title: String(localized: "Quit Pixel Buds Bar"), shortcut: "⌘Q", action: onQuit)
+        }
+        .padding(6)
+        .frame(width: 220)
+        .modifier(ContextGlassModifier())
+    }
+
+    private func menuRow(title: String, shortcut: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(.primary)
+                Spacer()
+                if let shortcut {
+                    Text(shortcut)
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+        .buttonStyle(GlassMenuButtonStyle())
+    }
+}
+
+private struct GlassMenuButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(configuration.isPressed ? .white.opacity(0.20) : .clear)
+            )
+    }
+}
+
+private struct ContextGlassModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content
+                .preferredColorScheme(.dark)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    .white.opacity(0.55),
+                                    .white.opacity(0.10),
+                                    .white.opacity(0.06),
+                                    .white.opacity(0.35)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.75
+                        )
+                )
+        } else {
+            content
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
     }
 }
