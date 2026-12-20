@@ -45,6 +45,7 @@ struct SettingsView: View {
     @Binding var appearanceMode: AppearanceMode
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
+    @AppStorage("useLiquidGlass") private var useLiquidGlass = true
     @StateObject private var forceEnglishBox = StateBox<Bool>(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en")
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
     private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
@@ -133,7 +134,8 @@ struct SettingsView: View {
                 )
             }
 
-                Picker(selection: $appearanceMode) {
+                if !useLiquidGlass {
+Picker(selection: $appearanceMode) {
                 ForEach(AppearanceMode.allCases) { mode in
                     Text(mode.label).tag(mode)
                 }
@@ -144,6 +146,22 @@ struct SettingsView: View {
                 )
             }
             .pickerStyle(.segmented)
+                }
+
+                Toggle(isOn: Binding(
+                    get: { useLiquidGlass },
+                    set: { newValue in
+                        guard newValue != useLiquidGlass else { return }
+                        useLiquidGlass = newValue
+                        UserDefaults.standard.synchronize()
+                        relaunchPixelBudsBar()
+                    }
+                )) {
+                    labeledRow(
+                        String(localized: "Modalità Liquid Glass"),
+                        String(localized: "Attiva vetro trasparente, bolle ANC lucide e barre batteria con riflesso nel popover. Riavvia l'app.")
+                    )
+                }
 
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
@@ -167,14 +185,7 @@ struct SettingsView: View {
                             UserDefaults.standard.removeObject(forKey: "AppleLanguages")
                         }
                         UserDefaults.standard.synchronize()
-                        let url = Bundle.main.bundleURL
-                        let config = NSWorkspace.OpenConfiguration()
-                        config.createsNewApplicationInstance = true
-                        NSWorkspace.shared.openApplication(at: url, configuration: config) { _, _ in
-                            DispatchQueue.main.async {
-                                NSApp.terminate(nil)
-                            }
-                        }
+                        relaunchPixelBudsBar()
                     }
                 )) {
                     labeledRow(

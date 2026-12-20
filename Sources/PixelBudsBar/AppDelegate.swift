@@ -96,7 +96,6 @@ observeBluetoothReconnects()
         if autoOpenAllowed {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
                 guard let self else { return }
-                NSApp.activate(ignoringOtherApps: true)
                 self.showPopover()
             }
         }
@@ -119,28 +118,35 @@ observeBluetoothReconnects()
 
     
 func applyAppearanceMode(_ mode: AppearanceMode) {
-    appearanceMode = mode
-    mode.apply(to: [panel, contextPanel, settingsWindow])
-}
+        appearanceMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: AppearanceMode.storageKey)
+        NSApp.appearance = mode.nsAppearance
+        settingsWindow?.appearance = mode.nsAppearance
+        panel?.appearance = panelAppearance()
+        contextPanel?.appearance = panelAppearance()
+    }
 
     
+    /// Unica fonte per l'aspetto dei pannelli: Liquid Glass ON = sempre scuro
+    /// (testi bianchi), OFF = segue la modalità scelta (nil = Sistema).
+    private func panelAppearance() -> NSAppearance? {
+        let liquid = UserDefaults.standard.object(forKey: "useLiquidGlass") as? Bool ?? true
+        return liquid ? NSAppearance(named: .darkAqua) : appearanceMode.nsAppearance
+    }
+
     private func pinWindowToCurrentSpace(_ window: NSWindow?, center: Bool = false) {
         guard let window else { return }
-        window.collectionBehavior.remove([.moveToActiveSpace, .canJoinAllSpaces, .stationary])
-        if window === settingsWindow {
-            window.collectionBehavior.remove(.fullScreenAuxiliary)
-            window.collectionBehavior.insert(.moveToActiveSpace)
+        if window === settingsWindow || window.styleMask.contains(.titled) {
+            window.collectionBehavior = [.moveToActiveSpace]
         } else {
-            window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         }
         if center {
             if let screen = NSScreen.main ?? NSScreen.screens.first {
                 let frame = screen.visibleFrame
-                let origin = NSPoint(
+                window.setFrameOrigin(NSPoint(
                     x: frame.midX - window.frame.width / 2,
-                    y: frame.midY - window.frame.height / 2
-                )
-                window.setFrameOrigin(origin)
+                    y: frame.midY - window.frame.height / 2))
             } else {
                 window.center()
             }
@@ -159,12 +165,11 @@ func applyAppearanceMode(_ mode: AppearanceMode) {
         )
         p.isOpaque = false
         p.backgroundColor = .clear
-        p.appearance = NSApp.effectiveAppearance
+        p.appearance = panelAppearance()
         p.hasShadow = true
         pinWindowToCurrentSpace(p, center: false)
-    p.appearance = appearanceMode.nsAppearance ?? NSApp.effectiveAppearance
+    p.appearance = panelAppearance()
         p.level = .popUpMenu
-        p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         p.delegate = self
         p.contentViewController = hosting
         panel = p
@@ -301,6 +306,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
               let btnWindow = button.window,
               let p = panel else { return }
 
+        p.appearance = panelAppearance()
         // Aggiorna la dimensione al contenuto SwiftUI corrente
         if let vc = p.contentViewController {
             let size = vc.view.fittingSize
@@ -317,8 +323,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
-        p.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        p.orderFrontRegardless()
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -444,17 +449,17 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             )
             p.isOpaque = false
             p.backgroundColor = .clear
-        p.appearance = NSApp.effectiveAppearance
+        p.appearance = panelAppearance()
             p.hasShadow = true
         pinWindowToCurrentSpace(p, center: false)
             p.level = .popUpMenu
-            p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             p.delegate = self
             p.contentViewController = hosting
             contextPanel = p
         }
 
         guard let p = contextPanel else { return }
+        p.appearance = panelAppearance()
         if let vc = p.contentViewController {
             p.setContentSize(vc.view.fittingSize)
         }
@@ -469,8 +474,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
-        p.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        p.orderFrontRegardless()
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -539,6 +543,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             model.acquireConnection()
             settingsHoldsConnection = true
         }
+        panel?.orderOut(nil)
+        contextPanel?.orderOut(nil)
         // Accessory apps don't bring windows to front via .activate alone;
         // temporarily switch to .regular so the OS treats the settings window
         // as a real app window. We flip back to .accessory on close.
@@ -546,7 +552,11 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             pinWindowToCurrentSpace(win, center: true)
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
+            win.center()
             win.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.async {
+                win.center()
+            }
         } else {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
@@ -654,6 +664,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
 
 private struct GlassContextMenuView: View {
+    @AppStorage("useLiquidGlass") private var useLiquid = true
+    @Environment(\.colorScheme) private var envScheme
     let onReconnect: () -> Void
     let onSettings: () -> Void
     let onQuit: () -> Void
@@ -674,6 +686,7 @@ private struct GlassContextMenuView: View {
         }
         .padding(6)
         .frame(width: 220)
+        .environment(\.colorScheme, useLiquid ? .dark : envScheme)
         .modifier(ContextGlassModifier())
     }
 
@@ -713,7 +726,7 @@ private struct ContextGlassModifier: ViewModifier {
         if #available(macOS 26.0, *) {
             content
                 
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .glassEffect(.clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .strokeBorder(
@@ -735,4 +748,16 @@ private struct ContextGlassModifier: ViewModifier {
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(nsColor: NSColor.windowBackgroundColor)))
         }
     }
+}
+
+
+@MainActor
+func relaunchPixelBudsBar() {
+    let path = Bundle.main.bundlePath
+    let pid = ProcessInfo.processInfo.processIdentifier
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/bin/sh")
+    task.arguments = ["-c", "while kill -0 \(pid) 2>/dev/null; do sleep 0.1; done; sleep 0.3; open -n \"\(path)\""]
+    try? task.run()
+    DispatchQueue.main.async { NSApp.terminate(nil) }
 }

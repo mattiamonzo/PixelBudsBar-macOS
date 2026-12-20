@@ -1,10 +1,22 @@
 import SwiftUI
 import MaestroIOBluetooth
 
+private final class SpinBox: ObservableObject {
+    @Published var angle: Double = 0
+}
+
 struct BudsPopoverView: View {
     @ObservedObject var model: BudsViewModel
+    @Namespace private var ancNamespace
+    @StateObject private var spin = SpinBox()
+    @AppStorage("useLiquidGlass") private var useLiquidGlass: Bool = true
+    @Environment(\.colorScheme) private var envScheme
+    @AppStorage("pixelBudsBar.appearanceMode") private var appearanceRaw = "system"
+    private var innerFill: Color {
+        return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055)
+    }
+    private var colorScheme: ColorScheme { useLiquidGlass ? .dark : envScheme }
 
-    @Environment(\.colorScheme) private var colorScheme
 private var panelBackground: Color {
     colorScheme == .dark
         ? Color(nsColor: NSColor(calibratedWhite: 0.12, alpha: 0.52))
@@ -40,7 +52,8 @@ private var panelBackground: Color {
         }
         .padding(16)
         .frame(width: 296)
-        .modifier(LiquidGlassModifier())
+        .environment(\.colorScheme, colorScheme)
+        .modifier(LiquidGlassModifier(enabled: useLiquidGlass))
         .onAppear { model.acquireConnection() }
         .onDisappear { model.releaseConnection() }
     }
@@ -171,15 +184,47 @@ private var panelBackground: Color {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(model.snapshot?.deviceName ?? "Pixel Buds")
-                .font(.system(size: 14, weight: .semibold))
-                .lineLimit(1)
-            statusIndicator
-                .font(.system(size: 11))
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.snapshot?.deviceName ?? "Pixel Buds")
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                statusIndicator
+                    .font(.system(size: 11))
+            }
+            Spacer(minLength: 4)
+            HStack(spacing: 4) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.6)) {
+                        spin.angle += 360
+                    }
+                    model.forceReconnect()
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(spin.angle))
+                        .frame(width: 22, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Reconnect"))
+
+                Button {
+                    (NSApp.delegate as? AppDelegate)?.openSettings()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 12.5, weight: .regular))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22, height: 20)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "Settings…"))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 2)
+        .padding(.leading, 2)
     }
 
     private var statusIndicator: some View {
@@ -307,7 +352,7 @@ private var panelBackground: Color {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055))
+                .fill(innerFill)
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.14), lineWidth: 0.6)
@@ -334,7 +379,10 @@ private var panelBackground: Color {
                 ForEach(modes, id: \.0) { mode, label, color in
                     let isSelected = snap.anc == mode
                     Button {
-                        ancBinding(snap).wrappedValue = mode
+                        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
+                            ancBinding(snap).wrappedValue = mode
+                        }
                     } label: {
                         Text(label)
                             .font(.system(size: 11, weight: .medium))
@@ -347,20 +395,56 @@ private var panelBackground: Color {
                             .background {
                                 if isSelected {
                                     if #available(macOS 26.0, *) {
-                                        Capsule()
-                                            .fill(color.opacity(0.82))
-                                            .overlay(
-                                                Capsule()
-                                                    .strokeBorder(
-                                                        LinearGradient(
-                                                            colors: [.white.opacity(0.38), .white.opacity(0.08)],
-                                                            startPoint: .top,
-                                                            endPoint: .bottom
-                                                        ),
-                                                        lineWidth: 0.7
+                                        if useLiquidGlass {
+                                            Capsule()
+                                                .fill(
+                                                    LinearGradient(
+                                                        colors: [color.opacity(0.95), color.opacity(0.75)],
+                                                        startPoint: .top,
+                                                        endPoint: .bottom
                                                     )
-                                            )
-                                            .glassEffect(.regular.tint(color.opacity(0.25)), in: Capsule())
+                                                )
+                                                .overlay(
+                                                    Capsule()
+                                                        .fill(
+                                                            LinearGradient(
+                                                                colors: [.white.opacity(0.42), .white.opacity(0.04), .clear],
+                                                                startPoint: .top,
+                                                                endPoint: .center
+                                                            )
+                                                        )
+                                                )
+                                                .overlay(
+                                                    Capsule()
+                                                        .strokeBorder(
+                                                            LinearGradient(
+                                                                colors: [.white.opacity(0.65), .white.opacity(0.18), .white.opacity(0.10)],
+                                                                startPoint: .top,
+                                                                endPoint: .bottom
+                                                            ),
+                                                            lineWidth: 0.9
+                                                        )
+                                                )
+                                                .shadow(color: color.opacity(0.45), radius: 6, y: 2)
+                                                .glassEffect(.clear.tint(color.opacity(0.22)), in: Capsule())
+                                                .matchedGeometryEffect(id: "ancPill", in: ancNamespace)
+                                        } else {
+                                            Capsule()
+                                                .fill(color.opacity(0.82))
+                                                .overlay(
+                                                    Capsule()
+                                                        .strokeBorder(
+                                                            LinearGradient(
+                                                                colors: [.white.opacity(0.38), .white.opacity(0.08)],
+                                                                startPoint: .top,
+                                                                endPoint: .bottom
+                                                            ),
+                                                            lineWidth: 0.7
+                                                        )
+                                                )
+                                                .glassEffect(.regular.tint(color.opacity(0.25)), in: Capsule())
+                                                .matchedGeometryEffect(id: "ancPill", in: ancNamespace)
+                                        }
                                     } else {
                                         Capsule()
                                             .fill(color.opacity(0.88))
@@ -373,9 +457,10 @@ private var panelBackground: Color {
                 }
             }
             .padding(3)
+            .animation(.spring(response: 0.30, dampingFraction: 0.68), value: snap.anc)
             .background(
                 Capsule()
-                    .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
+                    .fill(innerFill)
                     .overlay(
                         Capsule()
                             .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.15), lineWidth: 0.6)
@@ -415,6 +500,7 @@ private var panelBackground: Color {
 }
 
 private struct BatteryRow: View {
+    @AppStorage("useLiquidGlass") private var useLiquidGlass: Bool = true
     let label: String
     let percent: Int
     let charging: Bool
@@ -450,7 +536,7 @@ private struct BatteryRow: View {
                 .font(.system(size: 12, weight: .medium, design: .rounded))
                 .monospacedDigit()
                 .frame(width: 36, alignment: .trailing)
-            BatteryBar(percent: percent, charging: charging)
+            BatteryBar(percent: percent, charging: charging, liquid: useLiquidGlass)
                 .frame(width: 72)
         }
         .opacity(stale ? 0.4 : 1)
@@ -460,56 +546,140 @@ private struct BatteryRow: View {
 private struct BatteryBar: View {
     let percent: Int
     let charging: Bool
+    var liquid: Bool = true
 
     private var fraction: CGFloat {
         CGFloat(max(0, min(100, percent))) / 100.0
     }
 
-    private var color: Color {
+    private var baseColor: Color {
+        if charging { return .green }
         if percent < 20 { return .red }
-        if percent < 40 { return .yellow }
+        if percent < 40 { return .orange }
         return .green
     }
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(.quaternary)
-                Capsule()
-                    .fill(color)
-                    .frame(width: geo.size.width * fraction)
+        if liquid {
+            GeometryReader { geo in
+                let fillWidth = max(geo.size.height, geo.size.width * fraction)
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.14))
+                        .overlay(
+                            Capsule()
+                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                        )
+                    if percent > 0 {
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [baseColor.opacity(0.95), baseColor.opacity(0.75)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .overlay(
+                                Capsule()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [.white.opacity(0.45), .white.opacity(0.05), .clear],
+                                            startPoint: .top,
+                                            endPoint: .center
+                                        )
+                                    )
+                            )
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(
+                                        LinearGradient(
+                                            colors: [.white.opacity(0.40), .clear],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ),
+                                        lineWidth: 0.5
+                                    )
+                            )
+                            .shadow(color: baseColor.opacity(0.35), radius: 3, y: 1)
+                            .frame(width: fillWidth)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.78), value: percent)
+                    }
+                }
             }
+            .frame(height: 7)
+        } else {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(.quaternary)
+                    Capsule()
+                        .fill(percent < 20 ? .red : (percent < 40 ? .yellow : .green))
+                        .frame(width: geo.size.width * fraction)
+                }
+            }
+            .frame(height: 7)
         }
-        .frame(height: 7)
     }
 }
 
 
+
+private func resolvedColorScheme(appearanceRaw: String, liquid: Bool) -> ColorScheme? {
+    if liquid { return .dark }
+    switch appearanceRaw {
+    case "light": return .light
+    case "dark": return .dark
+    default: return nil
+    }
+}
+
 private struct LiquidGlassModifier: ViewModifier {
+    let enabled: Bool
+    @AppStorage("pixelBudsBar.appearanceMode") private var appearanceRaw = "system"
+    @Environment(\.colorScheme) private var colorScheme
+
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        if #available(macOS 26.0, *), enabled {
             content
-                
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .glassEffect(.clear, in: shape)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    .white.opacity(0.55),
-                                    .white.opacity(0.10),
-                                    .white.opacity(0.06),
-                                    .white.opacity(0.35)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.75
-                        )
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.05), .white.opacity(0.35)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.75
+                    )
+                    .allowsHitTesting(false)
                 )
         } else {
             content
+                .background(
+                    shape.fill(
+                        colorScheme == .dark
+                            ? Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.97))
+                            : Color(nsColor: NSColor(calibratedWhite: 0.97, alpha: 0.97))
+                    )
+                )
+                .overlay(
+                    shape.strokeBorder(
+                        colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.12),
+                        lineWidth: 0.75
+                    )
+                    .allowsHitTesting(false)
+                )
+                .clipShape(shape)
         }
+    }
+}
+
+
+func pixelBudsIsLight(_ raw: String) -> Bool {
+    switch raw {
+    case "light": return true
+    case "dark": return false
+    default: return NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
     }
 }
