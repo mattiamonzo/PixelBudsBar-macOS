@@ -307,10 +307,10 @@ private var panelBackground: Color {
         .padding(.vertical, 10)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.white.opacity(0.08))
+                .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(.white.opacity(0.10), lineWidth: 0.5)
+                        .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.14), lineWidth: 0.6)
                 )
         )
     }
@@ -338,7 +338,7 @@ private var panelBackground: Color {
                     } label: {
                         Text(label)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(isSelected ? .white : .secondary)
+                            .foregroundStyle(isSelected ? Color.white : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.72)))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .padding(.vertical, 5)
@@ -375,10 +375,10 @@ private var panelBackground: Color {
             .padding(3)
             .background(
                 Capsule()
-                    .fill(.white.opacity(0.08))
+                    .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.06))
                     .overlay(
                         Capsule()
-                            .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                            .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.15), lineWidth: 0.6)
                     )
             )
             .opacity(snap.bothInCase ? 0.5 : 1.0)

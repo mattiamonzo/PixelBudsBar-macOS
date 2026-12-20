@@ -127,7 +127,12 @@ func applyAppearanceMode(_ mode: AppearanceMode) {
     private func pinWindowToCurrentSpace(_ window: NSWindow?, center: Bool = false) {
         guard let window else { return }
         window.collectionBehavior.remove([.moveToActiveSpace, .canJoinAllSpaces, .stationary])
-        window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
+        if window === settingsWindow {
+            window.collectionBehavior.remove(.fullScreenAuxiliary)
+            window.collectionBehavior.insert(.moveToActiveSpace)
+        } else {
+            window.collectionBehavior.insert([.moveToActiveSpace, .fullScreenAuxiliary])
+        }
         if center {
             if let screen = NSScreen.main ?? NSScreen.screens.first {
                 let frame = screen.visibleFrame
@@ -159,7 +164,7 @@ func applyAppearanceMode(_ mode: AppearanceMode) {
         pinWindowToCurrentSpace(p, center: false)
     p.appearance = appearanceMode.nsAppearance ?? NSApp.effectiveAppearance
         p.level = .popUpMenu
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         p.delegate = self
         p.contentViewController = hosting
         panel = p
@@ -443,7 +448,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             p.hasShadow = true
         pinWindowToCurrentSpace(p, center: false)
             p.level = .popUpMenu
-            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             p.delegate = self
             p.contentViewController = hosting
             contextPanel = p
@@ -537,12 +542,14 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         // Accessory apps don't bring windows to front via .activate alone;
         // temporarily switch to .regular so the OS treats the settings window
         // as a real app window. We flip back to .accessory on close.
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
         if let win = settingsWindow {
-            win.collectionBehavior.insert(.moveToActiveSpace)
-            win.center()
+            pinWindowToCurrentSpace(win, center: true)
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
             win.makeKeyAndOrderFront(nil)
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
         }
     }
 
