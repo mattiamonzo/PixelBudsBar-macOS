@@ -468,7 +468,7 @@ private struct BatteryRow: View {
                 .foregroundStyle(.green)
                 .imageScale(.small)
                 .frame(width: 14, alignment: .center)
-                .opacity((charging && !stale && !disconnected) ? 1 : 0)
+                .opacity((charging || (placement != nil && !isCase)) ? 1 : 0)
 
             Text("\(percent)%")
                 .font(.system(size: 12, weight: .medium, design: .rounded))
