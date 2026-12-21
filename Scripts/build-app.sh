@@ -55,6 +55,9 @@ for RESOURCE_BUNDLE in "$BIN_DIR"/*.bundle; do
     cp -R "$RESOURCE_BUNDLE" "$APP_DIR/Contents/Resources/"
 done
 cp "$ROOT/Resources/PixelBudsBar/Info.plist" "$APP_DIR/Contents/Info.plist"
+BUILD_TS="$(date '+%d/%m %H:%M')"
+/usr/libexec/PlistBuddy -c "Delete :BuildTimestamp" "$APP_DIR/Contents/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :BuildTimestamp string $BUILD_TS" "$APP_DIR/Contents/Info.plist"
 
 for f in "$ROOT/Sources/PixelBudsBar/Resources"/*; do
     [[ -e "$f" ]] || continue

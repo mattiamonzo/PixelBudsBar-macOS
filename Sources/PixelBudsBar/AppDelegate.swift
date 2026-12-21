@@ -284,6 +284,10 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         var values: [Int32] = []
         if !s.leftStale && s.leftBattery > 0 { values.append(s.leftBattery) }
         if !s.rightStale && s.rightBattery > 0 { values.append(s.rightBattery) }
+        if UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar"),
+           !s.caseStale && s.caseBattery > 0 {
+            values.append(s.caseBattery)
+        }
         guard let low = values.min() else { return "" }
         return " \(low)%"
     }

@@ -11,7 +11,6 @@ import MaestroIOBluetooth
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general  = "General"
-    case battery  = "Battery"
     case controls = "Controls"
     case audio    = "Audio"
     case about    = "About"
@@ -21,7 +20,6 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var localizedLabel: LocalizedStringKey {
         switch self {
         case .general:  return "General"
-        case .battery:  return "Battery"
         case .controls: return "Controls"
         case .audio:    return "Audio"
         case .about:    return "About"
@@ -31,7 +29,6 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general:  return "gearshape.fill"
-        case .battery:  return "battery.100percent"
         case .controls: return "hand.tap.fill"
         case .audio:    return "waveform"
         case .about:    return "info.circle.fill"
@@ -41,7 +38,6 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var tint: Color {
         switch self {
         case .general:  return .gray
-        case .battery:  return .green
         case .controls: return .orange
         case .audio:    return .pink
         case .about:    return .blue
@@ -78,6 +74,7 @@ struct SettingsView: View {
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
+    @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
@@ -120,7 +117,6 @@ struct SettingsView: View {
             // Per-tab scrollable content
             switch selectedTab ?? .general {
             case .general:  generalTab
-            case .battery:  batteryTab
             case .controls: controlsTab
             case .audio:    audioTab
             case .about:    aboutTab
@@ -137,7 +133,7 @@ struct SettingsView: View {
     private var statusAndBanners: some View {
         let showConnection = model.connectionState != .connected
         let showError      = model.lastWriteError != nil
-        let showInCase     = model.snapshot?.bothInCase == true
+        let showInCase     = model.snapshot?.bothInCase == true && selectedTab != .general && selectedTab != .about
 
         if showConnection || showError || showInCase {
             Form {
@@ -155,6 +151,7 @@ struct SettingsView: View {
 
     private var generalTab: some View {
         Form {
+            aboutHeaderSection
             Section("Application") {
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
@@ -200,14 +197,21 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu)
             }
-        }
-        .formStyle(.grouped)
-    }
-
-    // MARK: - Battery tab
-
-    private var batteryTab: some View {
-        Form {
+            Section("Menu bar") {
+                Toggle(isOn: $showPercentInMenuBar) {
+                    labeledRow(
+                        String(localized: "Battery percentage in menu bar"),
+                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
+                    )
+                }
+                Toggle(isOn: $showCaseInMenuBar) {
+                    labeledRow(
+                        String(localized: "Include case in menu bar"),
+                        String(localized: "Also considers the case level when calculating the lowest percentage shown.")
+                    )
+                }
+                .disabled(!showPercentInMenuBar)
+            }
             Section("Monitoring") {
                 Toggle(isOn: Binding(
                     get: { model.backgroundMonitoringEnabled },
@@ -235,14 +239,6 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .disabled(!notifier.isEnabled)
             }
-            Section("Menu bar") {
-                Toggle(isOn: $showPercentInMenuBar) {
-                    labeledRow(
-                        String(localized: "Battery percentage in menu bar"),
-                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
-                    )
-                }
-            }
         }
         .formStyle(.grouped)
     }
@@ -268,6 +264,9 @@ struct SettingsView: View {
         let info = Bundle.main.infoDictionary
         let v = info?["CFBundleShortVersionString"] as? String ?? "?"
         let b = info?["CFBundleVersion"] as? String ?? "?"
+        if let ts = info?["BuildTimestamp"] as? String, !ts.isEmpty {
+            return "\(v) (\(b)) · \(ts)"
+        }
         return "\(v) (\(b))"
     }
 
@@ -437,7 +436,6 @@ struct SettingsView: View {
     /// strip at the top of other tabs is hidden.
     private var aboutTab: some View {
         Form {
-            aboutHeaderSection
             Section("Connection") {
                 switch model.connectionState {
                 case .idle, .notConnected:
@@ -457,7 +455,7 @@ struct SettingsView: View {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
                 }
-                if let codec = model.snapshot?.activeCodec {
+                if model.showsLiveData, let codec = model.snapshot?.activeCodec {
                     infoRow(String(localized: "Audio codec", comment: "Info row label"), codec)
                 }
             }
@@ -800,11 +798,11 @@ private struct EqVisual: View {
     let bands: MaestroPw_EqBands
 
     private var values: [(label: String, value: Float)] {[
-        ("Sub",  bands.lowBass),
-        ("Bass", bands.bass),
-        ("Mid",  bands.mid),
-        ("Hi",   bands.treble),
-        ("Air",  bands.upperTreble),
+        (String(localized: "Low bass", comment: "EQ band label"),     bands.lowBass),
+        (String(localized: "Bass", comment: "EQ band label"),         bands.bass),
+        (String(localized: "Mid", comment: "EQ band label"),          bands.mid),
+        (String(localized: "Treble", comment: "EQ band label"),       bands.treble),
+        (String(localized: "Upper treble", comment: "EQ band label"), bands.upperTreble),
     ]}
 
     var body: some View {
@@ -892,13 +890,14 @@ private struct BalanceSection: View {
                             get: { Double(displayed) },
                             set: { inProgress = Int($0.rounded()) }
                         ),
-                        in: -100...99,
+                        in: -100...100,
                         onEditingChanged: { editing in
                             guard !editing, let v = inProgress else { return }
-                            model.setVolumeAsymmetry(Self.raw(fromUserValue: v))
+                            model.setVolumeAsymmetry(Self.raw(fromUserValue: min(max(v, -100), 99)))
                             inProgress = nil
                         }
                     )
+                    .labelsHidden()
                     Text("R").foregroundStyle(.secondary)
                 }
                 Text(Self.label(for: displayed))
