@@ -1,10 +1,5 @@
 import SwiftUI
 
-private final class StateBox<T>: ObservableObject {
-    @Published var value: T
-    init(_ value: T) { self.value = value }
-}
-
 import MaestroIOBluetooth
 
 // MARK: - Tab enum
@@ -77,7 +72,7 @@ struct SettingsView: View {
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
-    @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
+    @State private var language: String = SettingsView.currentLanguageCode()
     @State private var selectedTab: SettingsTab? = .general
 
     var body: some View {
@@ -173,10 +168,10 @@ struct SettingsView: View {
                 if let err = loginItem.lastError {
                     Text(err).font(.caption).foregroundStyle(.orange)
                 }
-                Picker(String(localized: "Tema popover"), selection: $popoverTheme) {
-                    Text(String(localized: "Sistema")).tag("system")
-                    Text(String(localized: "Chiaro")).tag("light")
-                    Text(String(localized: "Scuro")).tag("dark")
+                Picker(String(localized: "Popover theme"), selection: $popoverTheme) {
+                    Text(String(localized: "System")).tag("system")
+                    Text(String(localized: "Light")).tag("light")
+                    Text(String(localized: "Dark")).tag("dark")
                 }
                 .pickerStyle(.segmented)
                 
@@ -294,7 +289,7 @@ struct SettingsView: View {
                 Button {
                     exportLogs()
                 } label: {
-                    Label(String(localized: "Esporta log…"), systemImage: "square.and.arrow.down")
+                    Label(String(localized: "Export logs…"), systemImage: "square.and.arrow.down")
                 }
             }
             .padding(.vertical, 4)
@@ -618,10 +613,10 @@ struct SettingsView: View {
 
     private var languageBinding: Binding<String> {
         Binding(
-            get: { languageBox.value },
+            get: { language },
             set: { newValue in
-                guard newValue != languageBox.value else { return }
-                languageBox.value = newValue
+                guard newValue != language else { return }
+                language = newValue
                 if newValue == "system" {
                     UserDefaults.standard.removeObject(forKey: "AppleLanguages")
                 } else {
@@ -717,8 +712,7 @@ struct SettingsView: View {
 /// write per gesture (on slider release) instead of one per tick.
 private struct EqualizerSection: View {
     @ObservedObject var model: BudsViewModel
-    @StateObject private var inProgressBox = StateBox<MaestroPw_EqBands?>(nil)
-    private var inProgress: MaestroPw_EqBands? { get { inProgressBox.value } nonmutating set { inProgressBox.value = newValue } }
+    @State private var inProgress: MaestroPw_EqBands? = nil
 
     var body: some View {
         Section("Equalizer") {
@@ -921,8 +915,7 @@ private struct EqBarView: View {
 /// -100…+99 centred at 0.
 private struct BalanceSection: View {
     @ObservedObject var model: BudsViewModel
-    @StateObject private var inProgressBox = StateBox<Int?>(nil)
-    private var inProgress: Int? { get { inProgressBox.value } nonmutating set { inProgressBox.value = newValue } }
+    @State private var inProgress: Int? = nil
 
     var body: some View {
         Section("Balance") {
