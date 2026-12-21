@@ -58,9 +58,12 @@ private var statusItem: NSStatusItem!
         configureStatusItem()
         configurePopover()
         observeModel()
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshStatusItem() }
-        }
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .map { _ in UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.refreshStatusItem() }
+            .store(in: &cancellables)
 
         // If the user has background monitoring enabled (default ON) acquire
         // a long-lived connection slot now so battery alerts work without
@@ -86,6 +89,19 @@ observeBluetoothReconnects()
             UserDefaults.standard.removeObject(forKey: "pixelBudsBar.reopenSettings")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
                 self?.openSettings()
+            }
+        }
+
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.closePanel()
+                self?.closeContextPanel()
+            }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.closePanel()
+                self?.closeContextPanel()
             }
         }
 
@@ -362,6 +378,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     }
 
     func windowDidResignKey(_ notification: Notification) {
+        // Un clic sulla finestra Impostazioni lascia il popover aperto.
+        if let sw = settingsWindow, NSApp.currentEvent?.window === sw { return }
         if let win = notification.object as? NSPanel {
             if win === panel { closePanel() }
             if win === contextPanel { closeContextPanel() }

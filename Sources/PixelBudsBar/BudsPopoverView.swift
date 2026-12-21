@@ -14,11 +14,7 @@ struct BudsPopoverView: View {
     }
     private var colorScheme: ColorScheme { .dark }
 
-private var panelBackground: Color {
-    colorScheme == .dark
-        ? Color(nsColor: NSColor(calibratedWhite: 0.12, alpha: 0.52))
-        : Color(nsColor: NSColor(calibratedWhite: 0.96, alpha: 0.58))
-}
+
 
 
     var body: some View {
@@ -106,52 +102,7 @@ private var panelBackground: Color {
         )
     }
 
-    /// Explains dimmed rows while connected. The case has no radio of its
-    /// own: it reports only through a bud docked in it, and a docked bud
-    /// goes quiet when the lid closes. So the wording depends on why we've
-    /// lost sight of it.
-    private func staleNotice(_ snap: BudsViewModel.BudsSnapshot) -> some View {
-        let icon: String
-        let title: String
-        let detail: String?
-        let since = snap.staleSince.map { $0.formatted(.dateTime.hour().minute()) }
-        if snap.leftStale || snap.rightStale {
-            // A docked bud stopped reporting: the lid is shut on it.
-            icon = "lock.fill"
-            title = String(localized: "Case closed — charge state unknown", comment: "Notice when the case lid is closed on a docked bud")
-            detail = since.map { String(localized: "Dimmed levels are from \($0)", comment: "Time the last known battery levels were read") }
-        } else if !snap.leftInCase && !snap.rightInCase {
-            // Both buds are out, so nothing can relay the case's status.
-            icon = "info.circle"
-            title = String(localized: "Case out of reach — no bud in it", comment: "Notice when neither bud is docked, so the case can't report")
-            detail = since.map { String(localized: "The case reports through a docked bud. Its level is from \($0).", comment: "Why the case level is old, and when it was read") }
-        } else {
-            icon = "questionmark.circle"
-            title = String(localized: "Case charge state unknown", comment: "Notice when the case stopped reporting for an unclear reason")
-            detail = since.map { String(localized: "Dimmed levels are from \($0)", comment: "Time the last known battery levels were read") }
-        }
-        return HStack(alignment: .top, spacing: 6) {
-            Image(systemName: icon)
-                .foregroundStyle(.secondary)
-                .imageScale(.small)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                if let detail {
-                    Text(detail)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.quaternary.opacity(0.5))
-        )
-    }
+
 
     /// Small inline banner for failed setting writes (e.g. ANC change rejected
     /// because the buds aren't in ears). The connection itself is still fine.
@@ -469,26 +420,7 @@ private var panelBackground: Color {
         }
     }
 
-    /// Informational banner shown when both buds are sitting in the case.
-    /// Most settings writes will fail with status 9 in that state, so we tell
-    /// the user upfront instead of letting them discover it through errors.
-    private var inCaseHint: some View {
-        HStack(alignment: .top, spacing: 6) {
-            Image(systemName: "info.circle")
-                .foregroundStyle(.secondary)
-                .imageScale(.small)
-            Text("Buds are in the case. Take one out and wear it to change settings.", comment: "In-case hint banner")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.secondary.opacity(0.08))
-        )
-    }
+
 
     private func ancBinding(_ snap: BudsViewModel.BudsSnapshot) -> Binding<MaestroPw_AncState> {
         Binding(

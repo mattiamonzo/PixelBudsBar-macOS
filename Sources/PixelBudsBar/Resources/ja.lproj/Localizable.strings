@@ -130,3 +130,6 @@
 "Hearing Health" = "聴覚の健康";
 "Loud volume warnings" = "音量過大警告";
 "Notifies you after prolonged listening at high volume." = "大音量で長時間聴き続けると通知します。";
+"Language" = "言語";
+"Follow system" = "システムに従う";
+"Changes the app language. The app relaunches and reopens Settings." = "アプリの言語を変更します。アプリは再起動し、設定を開き直します。";

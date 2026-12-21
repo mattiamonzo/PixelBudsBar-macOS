@@ -145,3 +145,13 @@
 "System" = "Sistema";
 "Light" = "Chiaro";
 "Dark" = "Scuro";
+"Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Mantiene la connessione con gli auricolari anche a popover chiuso, così batteria, icona e avvisi restano aggiornati. Se lo spegni, la connessione resta aperta solo mentre popover o impostazioni sono aperti.";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifica quando un auricolare o la custodia scende al 15% o meno. Non avvisa per ciò che è in carica. A popover chiuso serve il monitoraggio in background. Il pallino rosso nell'icona resta attivo a prescindere da questa opzione.";
+"Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Mostra accanto all'icona la carica più bassa tra sinistro e destro. Sparisce quando non sei connesso.";
+"Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon." = "All'avvio mostra subito il popover (dopo circa mezzo secondo) con batteria e connessione. Spento: parte in silenzio e resta solo l'icona nella barra dei menu.";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "Usa l'inglese al posto della lingua di sistema. L'app si riavvia e riapre le impostazioni.";
+"Low battery notifications" = "Notifiche batteria scarica";
+"Battery percentage in menu bar" = "Percentuale nella barra dei menu";
+"Language" = "Lingua";
+"Follow system" = "Segui il sistema";
+"Changes the app language. The app relaunches and reopens Settings." = "Cambia la lingua dell'app. L'app si riavvia e riapre le impostazioni.";

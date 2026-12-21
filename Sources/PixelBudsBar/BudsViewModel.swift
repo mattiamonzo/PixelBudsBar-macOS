@@ -1055,6 +1055,10 @@ final class BudsViewModel: ObservableObject {
             if rt.placement.leftBudInCase  { s.leftInEar  = .outOfEar }
             if rt.placement.rightBudInCase { s.rightInEar = .outOfEar }
         }
+        if !rt.hasPlacement {
+            s.leftInCase = s.leftInCase || s.leftStale
+            s.rightInCase = s.rightInCase || s.rightStale
+        }
         // A sleeping bud can only be asleep in the case, whatever placement says.
         if s.leftStale  { s.leftInCase = true }
         if s.rightStale { s.rightInCase = true }

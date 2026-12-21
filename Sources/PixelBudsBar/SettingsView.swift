@@ -45,7 +45,7 @@ struct SettingsView: View {
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
-    @StateObject private var forceEnglishBox = StateBox<Bool>(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en")
+    @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
     private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
 
@@ -120,7 +120,7 @@ struct SettingsView: View {
                 )) {
                     labeledRow(
                         String(localized: "Background battery monitoring"),
-                        tr("Mantiene la connessione con gli auricolari anche a popover chiuso, così batteria, icona e avvisi restano aggiornati. Se lo spegni, la connessione resta aperta solo mentre popover o impostazioni sono aperti.", "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
+                        String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
                     )
                 }
                 Toggle(isOn: Binding(
@@ -128,8 +128,8 @@ struct SettingsView: View {
                 set: { notifier.isEnabled = $0 }
             )) {
                 labeledRow(
-                    String(localized: "Notifiche batteria scarica"),
-                    tr("Notifica quando un auricolare o la custodia scende al 15% o meno. Non avvisa per ciò che è in carica. A popover chiuso serve il monitoraggio in background. Il pallino rosso nell'icona resta attivo a prescindere da questa opzione.", "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
+                    String(localized: "Low battery notifications"),
+                    String(localized: "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
                 )
             }
 
@@ -147,34 +147,31 @@ struct SettingsView: View {
                 }
                 Toggle(isOn: $showPercentInMenuBar) {
                     labeledRow(
-                        String(localized: "Percentuale nella barra dei menu"),
-                        tr("Mostra accanto all'icona la carica più bassa tra sinistro e destro. Sparisce quando non sei connesso.", "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
+                        String(localized: "Battery percentage in menu bar"),
+                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
                     )
                 }
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
                         String(localized: "Open popover at launch"),
-                        tr("All'avvio mostra subito il popover (dopo circa mezzo secondo) con batteria e connessione. Spento: parte in silenzio e resta solo l'icona nella barra dei menu.", "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon.")
+                        String(localized: "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon.")
                     )
                 }
-                Toggle(isOn: Binding(
-                    get: { forceEnglishBox.value },
-                    set: { newValue in
-                        forceEnglishBox.value = newValue
-                        if newValue {
-                            UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
-                        } else {
-                            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
-                        }
-                        UserDefaults.standard.synchronize()
-                        relaunchPixelBudsBar()
-                    }
-                )) {
+                Picker(selection: languageBinding) {
+                    Text(String(localized: "Follow system")).tag("system")
+                    Text(verbatim: "Italiano").tag("it")
+                    Text(verbatim: "English").tag("en")
+                    Text(verbatim: "Deutsch").tag("de")
+                    Text(verbatim: "Español").tag("es")
+                    Text(verbatim: "Français").tag("fr")
+                    Text(verbatim: "日本語").tag("ja")
+                } label: {
                     labeledRow(
-                        String(localized: "Force English language"),
-                        tr("Usa l'inglese al posto della lingua di sistema. L'app si riavvia e riapre le impostazioni.", "Uses English instead of the system language. The app relaunches and reopens Settings.")
+                        String(localized: "Language"),
+                        String(localized: "Changes the app language. The app relaunches and reopens Settings.")
                     )
                 }
+                .pickerStyle(.menu)
                 if loginItem.state == .requiresApproval {
                     HStack {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -415,8 +412,30 @@ struct SettingsView: View {
         }
     }
 
-    private func tr(_ it: String, _ en: String) -> String {
-        (Locale.preferredLanguages.first ?? "en").hasPrefix("it") ? it : en
+
+    private static let languageCodes = ["it", "en", "de", "es", "fr", "ja"]
+
+    private static func currentLanguageCode() -> String {
+        if let first = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first,
+           languageCodes.contains(first) { return first }
+        return "system"
+    }
+
+    private var languageBinding: Binding<String> {
+        Binding(
+            get: { languageBox.value },
+            set: { newValue in
+                guard newValue != languageBox.value else { return }
+                languageBox.value = newValue
+                if newValue == "system" {
+                    UserDefaults.standard.removeObject(forKey: "AppleLanguages")
+                } else {
+                    UserDefaults.standard.set([newValue], forKey: "AppleLanguages")
+                }
+                UserDefaults.standard.synchronize()
+                relaunchPixelBudsBar()
+            }
+        )
     }
 
     private var loginItemSubtitle: String {

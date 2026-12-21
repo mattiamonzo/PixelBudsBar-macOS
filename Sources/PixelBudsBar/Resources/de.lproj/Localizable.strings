@@ -130,3 +130,6 @@
 "Hearing Health" = "Hörgesundheit";
 "Loud volume warnings" = "Lautstärkewarnung";
 "Notifies you after prolonged listening at high volume." = "Benachrichtigt dich nach längerem Hören bei hoher Lautstärke.";
+"Language" = "Sprache";
+"Follow system" = "Systemsprache";
+"Changes the app language. The app relaunches and reopens Settings." = "Ändert die Sprache der App. Die App startet neu und öffnet die Einstellungen wieder.";

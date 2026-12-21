@@ -138,3 +138,13 @@
 "Quit Pixel Buds Bar" = "Quit Pixel Buds Bar";
 
 "Pixel Buds Settings" = "Pixel Buds Settings";
+"Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.";
+"Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.";
+"Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon." = "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon.";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "Uses English instead of the system language. The app relaunches and reopens Settings.";
+"Low battery notifications" = "Low battery notifications";
+"Battery percentage in menu bar" = "Battery percentage in menu bar";
+"Language" = "Language";
+"Follow system" = "Follow system";
+"Changes the app language. The app relaunches and reopens Settings." = "Changes the app language. The app relaunches and reopens Settings.";
