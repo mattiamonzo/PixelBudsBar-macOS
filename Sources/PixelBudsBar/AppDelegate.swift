@@ -628,28 +628,27 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         // temporarily switch to .regular so the OS treats the settings window
         // as a real app window. We flip back to .accessory on close.
         if let win = settingsWindow {
-            let centerWindow = { (tag: String) in
-                // layoutSubtreeIfNeeded removed to avoid AppKit recursion warning
-                let targetSize = win.frame.size
-                if let screen = self.statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
-                    let vf = screen.visibleFrame
-                    let origin = NSPoint(
-                        x: round(vf.midX - targetSize.width / 2),
-                        y: round(vf.midY - targetSize.height / 2)
-                    )
-                    win.setFrame(NSRect(origin: origin, size: targetSize), display: true, animate: false)
-                } else {
-                    win.center()
+            win.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
+            if let vc = win.contentViewController {
+                let fitting = vc.view.fittingSize
+                if fitting.width > 0 && fitting.height > 0 {
+                    win.setContentSize(fitting)
                 }
             }
-            win.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
+            let targetSize = win.frame.size
+            if let screen = self.statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
+                let vf = screen.visibleFrame
+                let origin = NSPoint(
+                    x: round(vf.midX - targetSize.width / 2),
+                    y: round(vf.midY - targetSize.height / 2)
+                )
+                win.setFrame(NSRect(origin: origin, size: targetSize), display: false, animate: false)
+            } else {
+                win.center()
+            }
             NSApp.setActivationPolicy(.regular)
-            centerWindow("before")
             win.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
-            DispatchQueue.main.async {
-                centerWindow("after")
-            }
         } else {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
