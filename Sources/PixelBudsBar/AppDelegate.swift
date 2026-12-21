@@ -364,7 +364,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
-        NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
 
         if let m = clickOutsideMonitor {
@@ -379,6 +378,9 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         guard panel?.isVisible == true else { return }
         lastCloseTime = Date()
         panel?.orderOut(nil)
+        if NSApp.activationPolicy() == .accessory {
+            NSApp.hide(nil)
+        }
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
             clickOutsideMonitor = nil
