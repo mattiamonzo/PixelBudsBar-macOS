@@ -72,7 +72,7 @@
 "App bundle not found by macOS — try moving it to /Applications." = "App non trovata da macOS — prova a spostarla in /Applications.";
 
 // MARK: - SettingsView — Controls tab
-"Conversation detection" = "Rilevamento di Conversazioni";
+"Conversation detection" = "Rilevamento conversazioni";
 "Switches to Transparency mode and pauses media when you start talking." = "Passa alla modalità Trasparenza e mette in pausa l'audio quando inizi a parlare.";
 "In-ear detection" = "Rilevamento in-ear";
 "Pause media when an earbud is removed." = "Mette in pausa l'audio quando togli un auricolare.";
@@ -166,3 +166,15 @@
 "Include case in menu bar" = "Includi custodia nella barra dei menu";
 "Also considers the case level when calculating the lowest percentage shown." = "Considera anche il livello della custodia nel calcolo della percentuale più bassa mostrata.";
 "Default" = "Predefinita";
+"Monochrome style" = "Stile monocromatico";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Nasconde il pallino ANC colorato nella barra dei menu e usa un unico colore nel popover.";
+"Show conversation detection in popover" = "Rilevamento conversazioni nel popover";
+"Displays the quick toggle button in the popover header." = "Mostra il pulsante rapido nella parte superiore del popover.";
+"Popover theme" = "Tema del popover";
+"Diagnostics" = "Diagnostica";
+"Export logs…" = "Esporta log…";
+"Saves diagnostic information to a text file." = "Salva le informazioni di diagnostica in un file di testo.";
+"Startup and behavior" = "Avvio e comportamento";
+"Appearance and popover" = "Aspetto e popover";
+"Battery and notifications" = "Batteria e notifiche";
+"App and diagnostics" = "Applicazione e diagnostica";

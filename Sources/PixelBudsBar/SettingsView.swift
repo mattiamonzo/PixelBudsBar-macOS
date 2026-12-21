@@ -143,10 +143,13 @@ struct SettingsView: View {
 
     // MARK: - General tab
 
+    @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
+    @AppStorage("monochromeStyle") private var monochromeStyle = false
+
     private var generalTab: some View {
         Form {
             aboutHeaderSection
-            Section("Application") {
+            Section("Startup and behavior") {
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
                     set: { loginItem.setEnabled($0) }
@@ -168,12 +171,6 @@ struct SettingsView: View {
                 if let err = loginItem.lastError {
                     Text(err).font(.caption).foregroundStyle(.orange)
                 }
-                Picker(String(localized: "Popover theme"), selection: $popoverTheme) {
-                    Text(String(localized: "System")).tag("system")
-                    Text(String(localized: "Light")).tag("light")
-                    Text(String(localized: "Dark")).tag("dark")
-                }
-                .pickerStyle(.segmented)
                 
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
@@ -197,7 +194,31 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu)
             }
+            Section("Appearance and popover") {
+                Picker(String(localized: "Popover theme"), selection: $popoverTheme) {
+                    Text(String(localized: "System")).tag("system")
+                    Text(String(localized: "Light")).tag("light")
+                    Text(String(localized: "Dark")).tag("dark")
+                }
+                Toggle(isOn: $showConversationDetectionButton) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Show conversation detection in popover"))
+                        Text(String(localized: "Displays the quick toggle button in the popover header."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
             Section("Menu bar") {
+                Toggle(isOn: $monochromeStyle) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(String(localized: "Monochrome style"))
+                        Text(String(localized: "Hides the colored ANC dot in the menu bar and uses a single accent color in the popover."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Toggle(isOn: $showPercentInMenuBar) {
                     labeledRow(
                         String(localized: "Battery percentage in menu bar"),
@@ -212,7 +233,7 @@ struct SettingsView: View {
                 }
                 .disabled(!showPercentInMenuBar)
             }
-            Section("Monitoring") {
+            Section("Battery and notifications") {
                 Toggle(isOn: Binding(
                     get: { model.backgroundMonitoringEnabled },
                     set: { model.setBackgroundMonitoring($0) }
@@ -281,15 +302,6 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "Pixel Buds Bar")
                         .font(.title3.weight(.semibold))
-                    Text(verbatim: "\(String(localized: "Version")) \(appVersionString)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button {
-                    exportLogs()
-                } label: {
-                    Label(String(localized: "Export logs…"), systemImage: "square.and.arrow.down")
                 }
             }
             .padding(.vertical, 4)
@@ -302,6 +314,7 @@ struct SettingsView: View {
         formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
         panel.nameFieldStringValue = "PixelBudsBar-log-\(formatter.string(from: Date())).txt"
         panel.allowedContentTypes = [.plainText]
+        panel.canCreateDirectories = true
 
         let header = diagnosticsText()
         let activeError: String? = {
@@ -310,6 +323,7 @@ struct SettingsView: View {
             return nil
         }()
 
+        NSApp.activate(ignoringOtherApps: true)
         panel.begin { response in
             guard response == .OK, let url = panel.url else { return }
             DispatchQueue.global(qos: .userInitiated).async {
@@ -324,7 +338,6 @@ struct SettingsView: View {
             }
         }
     }
-
     private static func fetchSystemLogs() -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
@@ -518,6 +531,11 @@ struct SettingsView: View {
             } else {
                 Section("Firmware") { placeholder(String(localized: "Loading device info…", comment: "Loading placeholder")) }
             }
+
+            Section("App and diagnostics") {
+                infoRow(String(localized: "Version", comment: "Version row label"), appVersionString, monospaced: true)
+            }
+
         }
         .formStyle(.grouped)
             .toggleStyle(.switch)
@@ -583,7 +601,7 @@ struct SettingsView: View {
                         Image(systemName: "xmark")
                     }
                     .buttonStyle(.borderless)
-                    .help("Dismiss")
+                    .help(String(localized: "Dismiss"))
                 }
             }
         }
@@ -769,7 +787,7 @@ private struct EqualizerSection: View {
                 Text(preset.displayName).tag(preset.id)
             }
             Divider()
-            Text("Custom").tag("custom")
+            Text(String(localized: "Custom")).tag("custom")
         }
         .pickerStyle(.menu)
         .disabled(model.snapshot?.eq == nil || model.connectionState != .connected)

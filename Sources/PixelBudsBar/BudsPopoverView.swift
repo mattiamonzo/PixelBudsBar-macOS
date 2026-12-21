@@ -6,6 +6,8 @@ private final class SpinBox: ObservableObject {
 }
 
 struct BudsPopoverView: View {
+    @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
+    @AppStorage("monochromeStyle") private var monochromeStyle = false
     @ObservedObject var model: BudsViewModel
     @Namespace private var ancNamespace
     @StateObject private var spin = SpinBox()
@@ -128,6 +130,7 @@ struct BudsPopoverView: View {
                 Text(model.snapshot?.deviceName ?? "Pixel Buds")
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .truncationMode(.tail)
 
                 statusIndicator
@@ -137,6 +140,22 @@ struct BudsPopoverView: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 8) {
+                if showConversationDetectionButton {
+                    let isConnected = model.showsLiveData || model.connectionState == .connected
+                    let convOn = model.snapshot?.conversationDetection ?? false
+                    headerCircleButton(
+                        systemName: "person.wave.2",
+                        help: String(localized: "Conversation detection"),
+                        rotation: 0,
+                        tint: !isConnected ? Color.secondary.opacity(0.45) : (convOn ? (monochromeStyle ? .primary : .accentColor) : .primary),
+                        isActive: isConnected && convOn,
+                        showSlash: isConnected && !convOn,
+                        isEnabled: isConnected
+                    ) {
+                        model.setConversationDetection(!convOn)
+                    }
+                }
+
                 headerCircleButton(
                     systemName: "arrow.clockwise",
                     help: String(localized: "Reconnect"),
@@ -166,20 +185,55 @@ struct BudsPopoverView: View {
         systemName: String,
         help: String,
         rotation: Double,
+        tint: Color = .secondary,
+        isActive: Bool = false,
+        showSlash: Bool = false,
+        isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
-        let base = Button(action: action) {
+        let icon = ZStack {
             Image(systemName: systemName)
+                .symbolRenderingMode(.hierarchical)
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(.secondary)
                 .rotationEffect(.degrees(rotation))
+                .mask {
+                    ZStack {
+                        Color.white
+                        if showSlash {
+                            Capsule()
+                                .frame(width: 20, height: 3.8)
+                                .rotationEffect(.degrees(-45))
+                                .blendMode(.destinationOut)
+                        }
+                    }
+                    .compositingGroup()
+                }
+            if showSlash {
+                Capsule()
+                    .frame(width: 18, height: 1.8)
+                    .rotationEffect(.degrees(-45))
+            }
+        }
+        .foregroundStyle(isActive ? Color.accentColor : tint)
+
+        let base = Button(action: action) {
+            icon
                 .frame(width: 30, height: 30)
+                .background {
+                    if isActive {
+                        Circle().fill(Color.white)
+                    }
+                }
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.45)
         .help(help)
 
-        if #available(macOS 26.0, *) {
+        if isActive {
+            base
+        } else if #available(macOS 26.0, *) {
             base.glassEffect(.clear, in: Circle())
         } else {
             base.background(.ultraThinMaterial, in: Circle())
@@ -360,7 +414,7 @@ struct BudsPopoverView: View {
             return list
         }()
 
-        let activeColor = modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue
+        let activeColor = monochromeStyle ? Color.accentColor : (modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue)
         let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
         return VStack(alignment: .leading, spacing: 6) {

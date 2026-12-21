@@ -209,11 +209,15 @@ observeBluetoothReconnects()
         p.isOpaque = false
         p.backgroundColor = .clear
         p.appearance = panelAppearance()
-        p.hasShadow = true
+        p.hasShadow = false
         pinWindowToCurrentSpace(p, center: false)
         p.level = .popUpMenu
         p.delegate = self
         p.contentViewController = hosting
+        hosting.view.wantsLayer = true
+        hosting.view.layer?.backgroundColor = NSColor.clear.cgColor
+        hosting.view.layer?.cornerRadius = 22
+        hosting.view.layer?.masksToBounds = true
         panel = p
     }
 
@@ -299,7 +303,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // ANC badge: only show a colored dot when ANC is actively doing
             // something. For Off/Unknown we keep the plain template so the
             // icon still inverts on click and follows label color naturally.
-            let ancBadge = Self.ancBadgeColor(for: model.snapshot?.anc)
+            let ancBadge = UserDefaults.standard.bool(forKey: "monochromeStyle") ? nil : Self.ancBadgeColor(for: model.snapshot?.anc)
             let lowBattery = Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
             button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData)
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
@@ -519,11 +523,15 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             p.isOpaque = false
             p.backgroundColor = .clear
         p.appearance = panelAppearance()
-            p.hasShadow = true
+            p.hasShadow = false
         pinWindowToCurrentSpace(p, center: false)
             p.level = .popUpMenu
             p.delegate = self
             p.contentViewController = hosting
+            hosting.view.wantsLayer = true
+            hosting.view.layer?.backgroundColor = NSColor.clear.cgColor
+            hosting.view.layer?.cornerRadius = 18
+            hosting.view.layer?.masksToBounds = true
             contextPanel = p
         }
 
@@ -785,19 +793,16 @@ private struct GlassContextMenuView: View {
         VStack(alignment: .leading, spacing: 2) {
             menuRow(title: String(localized: "Reconnect"), shortcut: nil, action: onReconnect)
             Divider()
-                .overlay(.white.opacity(0.12))
                 .padding(.vertical, 3)
                 .padding(.horizontal, 8)
             menuRow(title: String(localized: "Settings…"), shortcut: "⌘,", action: onSettings)
             Divider()
-                .overlay(.white.opacity(0.12))
                 .padding(.vertical, 3)
                 .padding(.horizontal, 8)
             menuRow(title: String(localized: "Quit Pixel Buds Bar"), shortcut: "⌘Q", action: onQuit)
         }
         .padding(6)
         .frame(width: 220)
-        .environment(\.colorScheme, .dark)
         .modifier(ContextGlassModifier())
     }
 
@@ -837,7 +842,7 @@ private struct ContextGlassModifier: ViewModifier {
         if #available(macOS 26.0, *) {
             content
                 
-                .glassEffect(.clear, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .strokeBorder(

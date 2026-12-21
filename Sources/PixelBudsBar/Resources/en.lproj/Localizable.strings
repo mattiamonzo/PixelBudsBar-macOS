@@ -19,7 +19,7 @@
 "Right bud" = "Right bud";
 "Case" = "Case";
 "%@ battery low" = "%@ battery low";
-"%@% remaining — consider charging soon." = "%@% remaining — consider charging soon.";
+"%lld%% remaining — consider charging soon." = "%lld%% remaining — consider charging soon.";
 
 // MARK: - BudsPopoverView — connection state
 "Idle" = "Idle";
@@ -154,3 +154,31 @@
 "Version" = "Version";
 "Copy diagnostics" = "Copy diagnostics";
 "Copied" = "Copied";
+"Monochrome style" = "Monochrome style";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Hides the colored ANC dot in the menu bar and uses a single accent color in the popover.";
+"Show conversation detection in popover" = "Show conversation detection in popover";
+"Displays the quick toggle button in the popover header." = "Displays the quick toggle button in the popover header.";
+"Popover theme" = "Popover theme";
+"Diagnostics" = "Diagnostics";
+"Export logs…" = "Export logs…";
+"Saves diagnostic information to a text file." = "Saves diagnostic information to a text file.";
+"Startup and behavior" = "Startup and behavior";
+"Appearance and popover" = "Appearance and popover";
+"Battery and notifications" = "Battery and notifications";
+"App and diagnostics" = "App and diagnostics";
+
+/* Added to match it.lproj */
+"Also considers the case level when calculating the lowest percentage shown." = "Also considers the case level when calculating the lowest percentage shown.";
+"Application" = "Application";
+"Can't reach the buds' controls" = "Can't reach the buds' controls";
+"Connect your Pixel Buds to this Mac to see their battery." = "Connect your Pixel Buds to this Mac to see their battery.";
+"Dark" = "Dark";
+"Default" = "Default";
+"Force English language" = "Force English language";
+"Include case in menu bar" = "Include case in menu bar";
+"Light" = "Light";
+"Notification threshold" = "Notification threshold";
+"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed.";
+"Overrides the system language. The app will relaunch to apply." = "Overrides the system language. The app will relaunch to apply.";
+"System" = "System";
+"The Mac's Bluetooth channel to the buds is stuck" = "The Mac's Bluetooth channel to the buds is stuck";
