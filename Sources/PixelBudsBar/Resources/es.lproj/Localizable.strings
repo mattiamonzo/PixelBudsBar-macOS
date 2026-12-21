@@ -133,3 +133,11 @@
 "Language" = "Idioma";
 "Follow system" = "Seguir el sistema";
 "Changes the app language. The app relaunches and reopens Settings." = "Cambia el idioma de la app. La app se reinicia y vuelve a abrir los ajustes.";
+"Battery" = "Batería";
+"Monitoring" = "Supervisión";
+"Menu bar" = "Barra de menús";
+"Version" = "Versión";
+"Copy diagnostics" = "Copiar diagnóstico";
+"Copied" = "Copiado";
+"Low battery notifications" = "Notificaciones de batería baja";
+"Battery percentage in menu bar" = "Porcentaje de batería en la barra de menús";

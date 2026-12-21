@@ -133,3 +133,11 @@
 "Language" = "言語";
 "Follow system" = "システムに従う";
 "Changes the app language. The app relaunches and reopens Settings." = "アプリの言語を変更します。アプリは再起動し、設定を開き直します。";
+"Battery" = "バッテリー";
+"Monitoring" = "監視";
+"Menu bar" = "メニューバー";
+"Version" = "バージョン";
+"Copy diagnostics" = "診断情報をコピー";
+"Copied" = "コピーしました";
+"Low battery notifications" = "バッテリー残量低下の通知";
+"Battery percentage in menu bar" = "メニューバーにバッテリー残量を表示";

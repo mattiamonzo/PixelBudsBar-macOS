@@ -11,6 +11,7 @@ import MaestroIOBluetooth
 
 private enum SettingsTab: String, CaseIterable, Identifiable {
     case general  = "General"
+    case battery  = "Battery"
     case controls = "Controls"
     case audio    = "Audio"
     case about    = "About"
@@ -20,6 +21,7 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
     var localizedLabel: LocalizedStringKey {
         switch self {
         case .general:  return "General"
+        case .battery:  return "Battery"
         case .controls: return "Controls"
         case .audio:    return "Audio"
         case .about:    return "About"
@@ -28,11 +30,42 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 
     var icon: String {
         switch self {
-        case .general:  return "gearshape"
-        case .controls: return "hand.tap"
+        case .general:  return "gearshape.fill"
+        case .battery:  return "battery.100percent"
+        case .controls: return "hand.tap.fill"
         case .audio:    return "waveform"
-        case .about:    return "info.circle"
+        case .about:    return "info.circle.fill"
         }
+    }
+
+    var tint: Color {
+        switch self {
+        case .general:  return .gray
+        case .battery:  return .green
+        case .controls: return .orange
+        case .audio:    return .pink
+        case .about:    return .blue
+        }
+    }
+}
+
+/// Quadratino colorato con simbolo bianco, come in Impostazioni di Sistema.
+private struct SidebarIcon: View {
+    let symbol: String
+    let tint: Color
+
+    private var size: CGFloat { symbol.hasPrefix("battery") ? 11 : 12.5 }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        Image(systemName: symbol)
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.18), radius: 0.5, y: 0.5)
+            .frame(width: 24, height: 24)
+            .background(shape.fill(tint.gradient))
+            .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.22), radius: 1, y: 0.5)
     }
 }
 
@@ -47,6 +80,7 @@ struct SettingsView: View {
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
     @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
+    @StateObject private var diagnosticsCopiedBox = StateBox<Bool>(false)
     private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
 
     var body: some View {
@@ -56,8 +90,14 @@ struct SettingsView: View {
             // update $selectedTab. Without it the shorthand picks up
             // Identifiable.ID (String) and clicks compile but never track.
             List(SettingsTab.allCases, id: \.self, selection: $selectedTabBox.value) { tab in
-                Label(tab.localizedLabel, systemImage: tab.icon)
-                    .padding(.vertical, 2)
+                HStack(spacing: 10) {
+                    SidebarIcon(symbol: tab.icon, tint: tab.tint)
+                    Text(tab.localizedLabel)
+                }
+                .padding(.vertical, 3)
+            }
+            .safeAreaInset(edge: .bottom) {
+                sidebarFooter
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 240)
         } detail: {
@@ -79,6 +119,7 @@ struct SettingsView: View {
             // Per-tab scrollable content
             switch selectedTab ?? .general {
             case .general:  generalTab
+            case .battery:  batteryTab
             case .controls: controlsTab
             case .audio:    audioTab
             case .about:    aboutTab
@@ -115,41 +156,26 @@ struct SettingsView: View {
         Form {
             Section("Application") {
                 Toggle(isOn: Binding(
-                    get: { model.backgroundMonitoringEnabled },
-                    set: { model.setBackgroundMonitoring($0) }
-                )) {
-                    labeledRow(
-                        String(localized: "Background battery monitoring"),
-                        String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
-                    )
-                }
-                Toggle(isOn: Binding(
-                get: { notifier.isEnabled },
-                set: { notifier.isEnabled = $0 }
-            )) {
-                labeledRow(
-                    String(localized: "Low battery notifications"),
-                    String(localized: "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
-                )
-            }
-
-                
-
-                
-
-                
-
-                Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
                     set: { loginItem.setEnabled($0) }
                 )) {
                     labeledRow(String(localized: "Launch at login"), loginItemSubtitle)
                 }
-                Toggle(isOn: $showPercentInMenuBar) {
-                    labeledRow(
-                        String(localized: "Battery percentage in menu bar"),
-                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
-                    )
+                if loginItem.state == .requiresApproval {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                        Text("Approval required in System Settings.", comment: "Login item approval prompt")
+                            .font(.caption)
+                        Spacer()
+                        Button(String(localized: "Open Login Items", comment: "Button to open Login Items settings")) {
+                            loginItem.openLoginItemsSettings()
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                if let err = loginItem.lastError {
+                    Text(err).font(.caption).foregroundStyle(.orange)
                 }
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
@@ -172,25 +198,141 @@ struct SettingsView: View {
                     )
                 }
                 .pickerStyle(.menu)
-                if loginItem.state == .requiresApproval {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                        Text("Approval required in System Settings.", comment: "Login item approval prompt")
-                            .font(.caption)
-                        Spacer()
-                        Button(String(localized: "Open Login Items", comment: "Button to open Login Items settings")) {
-                            loginItem.openLoginItemsSettings()
-                        }
-                        .controlSize(.small)
-                    }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: - Battery tab
+
+    private var batteryTab: some View {
+        Form {
+            Section("Monitoring") {
+                Toggle(isOn: Binding(
+                    get: { model.backgroundMonitoringEnabled },
+                    set: { model.setBackgroundMonitoring($0) }
+                )) {
+                    labeledRow(
+                        String(localized: "Background battery monitoring"),
+                        String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
+                    )
                 }
-                if let err = loginItem.lastError {
-                    Text(err).font(.caption).foregroundStyle(.orange)
+                Toggle(isOn: Binding(
+                    get: { notifier.isEnabled },
+                    set: { notifier.isEnabled = $0 }
+                )) {
+                    labeledRow(
+                        String(localized: "Low battery notifications"),
+                        String(localized: "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
+                    )
+                }
+            }
+            Section("Menu bar") {
+                Toggle(isOn: $showPercentInMenuBar) {
+                    labeledRow(
+                        String(localized: "Battery percentage in menu bar"),
+                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
+                    )
                 }
             }
         }
         .formStyle(.grouped)
+    }
+
+    // MARK: - Sidebar footer
+
+    private var sidebarFooter: some View {
+        Button(role: .destructive) {
+            NSApp.terminate(nil)
+        } label: {
+            Label(String(localized: "Quit Pixel Buds Bar"), systemImage: "power")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(.red)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+    }
+
+    // MARK: - About header + diagnostics
+
+    private var appVersionString: String {
+        let info = Bundle.main.infoDictionary
+        let v = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let b = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(v) (\(b))"
+    }
+
+    @ViewBuilder
+    private var aboutHeaderSection: some View {
+        Section {
+            HStack(spacing: 14) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 56, height: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Pixel Buds Bar")
+                        .font(.title3.weight(.semibold))
+                    Text(verbatim: "\(String(localized: "Version")) \(appVersionString)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button {
+                    copyDiagnostics()
+                } label: {
+                    Label(
+                        diagnosticsCopiedBox.value ? String(localized: "Copied") : String(localized: "Copy diagnostics"),
+                        systemImage: diagnosticsCopiedBox.value ? "checkmark" : "doc.on.doc"
+                    )
+                }
+                .controlSize(.small)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func copyDiagnostics() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(diagnosticsText(), forType: .string)
+        let box = diagnosticsCopiedBox
+        box.value = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            box.value = false
+        }
+    }
+
+    /// Testo da incollare in una segnalazione. Niente numeri di serie.
+    private func diagnosticsText() -> String {
+        let iso = ISO8601DateFormatter()
+        var out: [String] = []
+        out.append("Pixel Buds Bar \(appVersionString)")
+        out.append("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        out.append("Generated: \(iso.string(from: Date()))")
+        out.append("Language: \(Locale.preferredLanguages.first ?? "-")")
+        out.append("")
+        out.append("Connection: \(String(describing: model.connectionState))")
+        out.append("Live data: \(model.showsLiveData)  Link stuck: \(model.linkStuck)")
+        out.append("Background monitoring: \(model.backgroundMonitoringEnabled)")
+        out.append("Open popover at launch: \(autoOpenOnLaunch)  Percent in menu bar: \(showPercentInMenuBar)")
+        if let err = model.lastWriteError { out.append("Last write error: \(err)") }
+        if let s = model.snapshot {
+            let since = s.staleSince.map { iso.string(from: $0) } ?? "-"
+            out.append("")
+            out.append("Device: \(model.snapshot?.deviceName ?? "-")  Codec: \(model.snapshot?.activeCodec ?? "-")")
+            out.append("ANC: \(String(describing: s.anc))  Adaptive supported: \(s.supportsAdaptiveAnc)")
+            out.append("Left: \(s.leftBattery)%  charging=\(s.leftCharging)  inCase=\(s.leftInCase)  stale=\(s.leftStale)")
+            out.append("Right: \(s.rightBattery)%  charging=\(s.rightCharging)  inCase=\(s.rightInCase)  stale=\(s.rightStale)")
+            out.append("Case: \(s.caseBattery)%  charging=\(s.caseCharging)  known=\(s.caseChargingKnown)  stale=\(s.caseStale)")
+            out.append("Last update: \(iso.string(from: s.updatedAt))  Stale since: \(since)")
+        } else {
+            out.append("No data received yet")
+        }
+        if let info = model.snapshot?.deviceInfo {
+            out.append("Firmware: L \(info.firmwareLeft)  R \(info.firmwareRight)  Case \(info.firmwareCase)")
+        }
+        return out.joined(separator: "\n")
     }
 
 
@@ -287,6 +429,7 @@ struct SettingsView: View {
     /// strip at the top of other tabs is hidden.
     private var aboutTab: some View {
         Form {
+            aboutHeaderSection
             Section("Connection") {
                 switch model.connectionState {
                 case .idle, .notConnected:

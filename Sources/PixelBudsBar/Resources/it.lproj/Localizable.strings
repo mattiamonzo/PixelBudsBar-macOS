@@ -155,3 +155,9 @@
 "Language" = "Lingua";
 "Follow system" = "Segui il sistema";
 "Changes the app language. The app relaunches and reopens Settings." = "Cambia la lingua dell'app. L'app si riavvia e riapre le impostazioni.";
+"Battery" = "Batteria";
+"Monitoring" = "Monitoraggio";
+"Menu bar" = "Barra dei menu";
+"Version" = "Versione";
+"Copy diagnostics" = "Copia diagnostica";
+"Copied" = "Copiato";

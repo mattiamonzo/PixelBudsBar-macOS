@@ -148,3 +148,9 @@
 "Language" = "Language";
 "Follow system" = "Follow system";
 "Changes the app language. The app relaunches and reopens Settings." = "Changes the app language. The app relaunches and reopens Settings.";
+"Battery" = "Battery";
+"Monitoring" = "Monitoring";
+"Menu bar" = "Menu bar";
+"Version" = "Version";
+"Copy diagnostics" = "Copy diagnostics";
+"Copied" = "Copied";
