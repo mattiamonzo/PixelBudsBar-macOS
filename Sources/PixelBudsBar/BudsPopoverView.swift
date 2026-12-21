@@ -9,9 +9,7 @@ struct BudsPopoverView: View {
     @ObservedObject var model: BudsViewModel
     @Namespace private var ancNamespace
     @StateObject private var spin = SpinBox()
-    private var innerFill: Color {
-        return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055)
-    }
+
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @Environment(\.colorScheme) private var systemColorScheme
 
@@ -23,8 +21,8 @@ struct BudsPopoverView: View {
         }
     }
 
-
-
+    private let contentWidth: CGFloat = 312
+    private let outerPadding: CGFloat = 14
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -39,7 +37,6 @@ struct BudsPopoverView: View {
                 if live && !snap.bothInCase {
                     ancControl(snap)
                 }
-
             } else if case .error(let message) = model.connectionState {
                 errorView(message)
             } else {
@@ -49,19 +46,15 @@ struct BudsPopoverView: View {
             if let writeError = model.lastWriteError {
                 writeErrorBanner(writeError)
             }
-
-
         }
-        .padding(16)
-        .frame(width: 326)
+        .padding(outerPadding)
+        .frame(width: contentWidth + outerPadding * 2)
         .environment(\.colorScheme, colorScheme)
         .modifier(LiquidGlassModifier())
         .onAppear { Task { @MainActor in model.acquireConnection() } }
         .onDisappear { Task { @MainActor in model.releaseConnection() } }
     }
 
-    /// Shown whenever there's no live session: the rows below are whatever
-    /// the buds last told us, so say how old they are.
     private func notLiveNotice(since: Date) -> some View {
         let isError: Bool = { if case .error = model.connectionState { return true } else { return false } }()
         let title: String
@@ -100,21 +93,13 @@ struct BudsPopoverView: View {
                     .controlSize(.small)
                     .padding(.top, 2)
                 }
-
             }
             Spacer(minLength: 0)
         }
         .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.quaternary.opacity(0.5))
-        )
+        .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.5)))
     }
 
-
-
-    /// Small inline banner for failed setting writes (e.g. ANC change rejected
-    /// because the buds aren't in ears). The connection itself is still fine.
     private func writeErrorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -134,60 +119,75 @@ struct BudsPopoverView: View {
             .buttonStyle(.borderless)
         }
         .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(.orange.opacity(0.1))
-        )
+        .background(RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.1)))
     }
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(model.snapshot?.deviceName ?? "Pixel Buds")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
+                    .truncationMode(.tail)
+
                 statusIndicator
                     .font(.system(size: 11))
             }
+
             Spacer(minLength: 4)
-            HStack(spacing: 4) {
-                Button {
+
+            HStack(spacing: 8) {
+                headerCircleButton(
+                    systemName: "arrow.clockwise",
+                    help: String(localized: "Reconnect"),
+                    rotation: spin.angle
+                ) {
                     withAnimation(.easeInOut(duration: 0.6)) {
                         spin.angle += 360
                     }
                     model.forceReconnect()
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(spin.angle))
-                        .frame(width: 22, height: 20)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "Reconnect"))
 
-                Button {
+                headerCircleButton(
+                    systemName: "gearshape",
+                    help: String(localized: "Settings…"),
+                    rotation: 0
+                ) {
                     (NSApp.delegate as? AppDelegate)?.openSettings()
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 12.5, weight: .regular))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 20)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .help(String(localized: "Settings…"))
             }
         }
+        .padding(.horizontal, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 2)
+    }
+
+    @ViewBuilder
+    private func headerCircleButton(
+        systemName: String,
+        help: String,
+        rotation: Double,
+        action: @escaping () -> Void
+    ) -> some View {
+        let base = Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(rotation))
+                .frame(width: 30, height: 30)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+
+        if #available(macOS 26.0, *) {
+            base.glassEffect(.clear, in: Circle())
+        } else {
+            base.background(.ultraThinMaterial, in: Circle())
+        }
     }
 
     private var statusIndicator: some View {
         Group {
-            // During a short reconnect we keep showing "Connected" (see
-            // BudsViewModel.showsLiveData) rather than flashing a spinner.
             switch model.showsLiveData ? .connected : model.connectionState {
             case .idle:
                 Text("Idle", comment: "Connection state label in popover header").foregroundStyle(.secondary)
@@ -260,7 +260,7 @@ struct BudsPopoverView: View {
     }
 
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 5) {
             BatteryRow(
                 iconName: "left_bud",
                 label: String(localized: "Left", comment: "Earbud side label"),
@@ -279,10 +279,11 @@ struct BudsPopoverView: View {
                 stale: snap.rightStale || !live,
                 disconnected: !live
             )
+
             let defaults = UserDefaults.standard
             let caseKey = "lastKnownCaseBattery"
             let timeKey = "lastKnownCaseTime"
-            let maxAge: TimeInterval = 6 * 3600 // 6 ore: dopo sparisce come sul Pixel
+            let maxAge: TimeInterval = 6 * 3600
 
             if snap.caseChargingKnown && snap.caseBattery > 0 {
                 BatteryRow(
@@ -326,110 +327,115 @@ struct BudsPopoverView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
+        .frame(maxWidth: .infinity)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(innerFill)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.14), lineWidth: 0.6)
-                )
+            .ultraThinMaterial,
+            in: RoundedRectangle(cornerRadius: 17, style: .continuous)
         )
+        .overlay {
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
+                .strokeBorder(
+                    Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07),
+                    lineWidth: 0.6
+                )
+        }
     }
 
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
-        let modes: [(MaestroPw_AncState, LocalizedStringKey, Color)] = {
-            var list: [(MaestroPw_AncState, LocalizedStringKey, Color)] = [
-                (.off, "Off", .gray.opacity(0.55)),
-                (.active, "ANC", .blue),
-                (.aware, "Transparency", .green),
+        let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
+            var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
+                (.off, "Off", "circle.slash", .gray.opacity(0.75)),
+                (.active, "ANC", "waveform.circle.fill", .blue),
+                (.aware, "Transparency", "ear", .green),
             ]
             if snap.supportsAdaptiveAnc {
-                list.append((.adaptive, "Adaptive", .purple))
+                list.append((.adaptive, "Adaptive", "sparkles", .purple))
             }
             return list
         }()
 
+        let activeColor = modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue
+        let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Noise Control", comment: "ANC section title").font(.subheadline)
-            HStack(spacing: 2) {
-                ForEach(modes, id: \.0) { mode, label, color in
-                    let isSelected = snap.anc == mode
-                    Button {
-                        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
-                            ancBinding(snap).wrappedValue = mode
-                        }
-                    } label: {
-                        Text(label)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(isSelected ? Color.white : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.72)))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.vertical, 5)
-                            .padding(.horizontal, 9)
-                            .frame(maxWidth: .infinity)
-                            .background {
-                                if isSelected {
-                                    if #available(macOS 26.0, *) {
-                                        Capsule()
-                                                .fill(
-                                                    LinearGradient(
-                                                        colors: [color.opacity(0.95), color.opacity(0.75)],
-                                                        startPoint: .top,
-                                                        endPoint: .bottom
-                                                    )
-                                                )
-                                                .overlay(
-                                                    Capsule()
-                                                        .fill(
-                                                            LinearGradient(
-                                                                colors: [.white.opacity(0.42), .white.opacity(0.04), .clear],
-                                                                startPoint: .top,
-                                                                endPoint: .center
-                                                            )
-                                                        )
-                                                )
-                                                .overlay(
-                                                    Capsule()
-                                                        .strokeBorder(
-                                                            LinearGradient(
-                                                                colors: [.white.opacity(0.65), .white.opacity(0.18), .white.opacity(0.10)],
-                                                                startPoint: .top,
-                                                                endPoint: .bottom
-                                                            ),
-                                                            lineWidth: 0.9
-                                                        )
-                                                )
-                                                .shadow(color: color.opacity(0.45), radius: 6, y: 2)
-                                                .glassEffect(.clear.tint(color.opacity(0.22)), in: Capsule())
-                                                .matchedGeometryEffect(id: "ancPill", in: ancNamespace)
-                                    } else {
-                                        Capsule()
-                                            .fill(color.opacity(0.88))
-                                    }
-                                }
+            Text("Noise Control", comment: "ANC section title")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(.primary.opacity(0.85))
+                .padding(.horizontal, 2)
+
+            ZStack {
+                HStack(spacing: 4) {
+                    ForEach(modes, id: \.0) { mode, _, _, _ in
+                        ZStack {
+                            if snap.anc == mode {
+                                pillShape
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [activeColor.opacity(0.92), activeColor.opacity(0.74)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        )
+                                    )
+                                    .overlay(
+                                        pillShape.strokeBorder(Color.white.opacity(0.38), lineWidth: 0.7)
+                                    )
+                                    .shadow(color: activeColor.opacity(0.28), radius: 5, y: 1.5)
+                                    .matchedGeometryEffect(id: "ancGlideBubble", in: ancNamespace)
+                            } else {
+                                Color.clear
                             }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 46)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(snap.bothInCase)
+                }
+
+                HStack(spacing: 4) {
+                    ForEach(modes, id: \.0) { mode, label, symbol, _ in
+                        let isSelected = snap.anc == mode
+                        Button {
+                            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                            ancBinding(snap).wrappedValue = mode
+                        } label: {
+                            VStack(spacing: 2) {
+                                Image(systemName: symbol)
+                                    .font(.system(size: 14, weight: .medium))
+                                    .frame(height: 18)
+                                Text(label)
+                                    .font(.system(size: 9.5, weight: .medium))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 46)
+                            .foregroundStyle(isSelected ? Color.white : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.78)))
+                            .scaleEffect(isSelected ? 1.03 : 1.0)
+                            .contentShape(pillShape)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(snap.bothInCase)
+                    }
                 }
             }
-            .padding(3)
-            .animation(.spring(response: 0.30, dampingFraction: 0.68), value: snap.anc)
+            .animation(.interactiveSpring(response: 0.34, dampingFraction: 0.68, blendDuration: 0.15), value: snap.anc)
+            .padding(4)
+            .frame(maxWidth: .infinity)
             .background(
-                Capsule()
-                    .fill(innerFill)
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(colorScheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.15), lineWidth: 0.6)
-                    )
+                .ultraThinMaterial,
+                in: RoundedRectangle(cornerRadius: 17, style: .continuous)
             )
+            .overlay {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .strokeBorder(
+                        Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                        lineWidth: 0.6
+                    )
+            }
             .opacity(snap.bothInCase ? 0.5 : 1.0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-
 
     private func ancBinding(_ snap: BudsViewModel.BudsSnapshot) -> Binding<MaestroPw_AncState> {
         Binding(
@@ -471,12 +477,12 @@ private struct BatteryRow: View {
                         .lineLimit(1)
                 }
             }
-            .frame(width: 92, alignment: .leading)
+            .frame(minWidth: 64, maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "bolt.fill")
                 .foregroundStyle(.green)
                 .imageScale(.small)
-                .frame(width: 14, alignment: .center)
+                .frame(width: 12, alignment: .center)
                 .opacity((charging || (placement != nil && !isCase)) ? 1 : 0)
 
             Text("\(percent)%")
@@ -484,13 +490,13 @@ private struct BatteryRow: View {
                 .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                 .monospacedDigit()
                 .lineLimit(1)
-                .frame(width: 42, alignment: .trailing)
+                .frame(width: 40, alignment: .trailing)
 
             BatteryBar(percent: percent, charging: charging)
-                .frame(width: 66, height: 10)
+                .frame(width: 72, height: 7)
                 .opacity(isDimmed ? 0.45 : 1)
         }
-        .frame(width: 270, height: 30, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
     }
 }
 
@@ -511,57 +517,42 @@ private struct BatteryBar: View {
 
     var body: some View {
         GeometryReader { geo in
-                let fillWidth = max(geo.size.height, geo.size.width * fraction)
-                ZStack(alignment: .leading) {
+            let fillWidth = max(geo.size.height, geo.size.width * fraction)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.14))
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
+                    )
+                if percent > 0 {
                     Capsule()
-                        .fill(Color.primary.opacity(0.14))
+                        .fill(
+                            LinearGradient(
+                                colors: [baseColor.opacity(0.90), baseColor.opacity(0.78)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
                         .overlay(
                             Capsule()
-                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
-                        )
-                    if percent > 0 {
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [baseColor.opacity(0.95), baseColor.opacity(0.75)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
+                                .fill(
+                                    LinearGradient(
+                                        colors: [.white.opacity(0.24), .white.opacity(0.03), .clear],
+                                        startPoint: .top,
+                                        endPoint: .center
+                                    )
                                 )
-                            )
-                            .overlay(
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [.white.opacity(0.45), .white.opacity(0.05), .clear],
-                                            startPoint: .top,
-                                            endPoint: .center
-                                        )
-                                    )
-                            )
-                            .overlay(
-                                Capsule()
-                                    .strokeBorder(
-                                        LinearGradient(
-                                            colors: [.white.opacity(0.40), .clear],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        ),
-                                        lineWidth: 0.5
-                                    )
-                            )
-                            .shadow(color: baseColor.opacity(0.35), radius: 3, y: 1)
-                            .frame(width: fillWidth)
-                            .animation(.spring(response: 0.45, dampingFraction: 0.78), value: percent)
-                    }
+                        )
+                        .shadow(color: baseColor.opacity(0.20), radius: 2, y: 1)
+                        .frame(width: fillWidth)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.78), value: percent)
                 }
             }
-            .frame(height: 7)
+        }
+        .frame(height: 7)
     }
 }
-
-
-
-
 
 private struct LiquidGlassModifier: ViewModifier {
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
@@ -576,33 +567,28 @@ private struct LiquidGlassModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        let isLight = effectiveScheme == .light
+        let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
+
         if #available(macOS 26.0, *) {
             content
                 .environment(\.colorScheme, effectiveScheme)
-                .background(
-                    shape.fill(isLight ? Color.white.opacity(0.68) : Color.black.opacity(0.42))
-                )
-                .glassEffect(
-                    isLight
-                        ? .regular.tint(Color.white.opacity(0.45))
-                        : .regular.tint(Color.black.opacity(0.28)),
-                    in: shape
-                )
+                .glassEffect(.regular, in: shape)
+                .overlay {
+                    shape.strokeBorder(
+                        Color.primary.opacity(effectiveScheme == .dark ? 0.12 : 0.08),
+                        lineWidth: 0.7
+                    )
+                }
         } else {
             content
                 .environment(\.colorScheme, effectiveScheme)
-                .background(
-                    shape.fill(
-                        isLight
-                            ? Color(nsColor: NSColor(calibratedWhite: 0.97, alpha: 0.94))
-                            : Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.92))
+                .background(.regularMaterial, in: shape)
+                .overlay {
+                    shape.strokeBorder(
+                        Color.primary.opacity(0.10),
+                        lineWidth: 0.7
                     )
-                )
-                .clipShape(shape)
+                }
         }
     }
 }
-
-
