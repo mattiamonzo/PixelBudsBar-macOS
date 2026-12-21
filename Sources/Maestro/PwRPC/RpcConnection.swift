@@ -292,7 +292,7 @@ public actor RpcConnection {
                     ? .success(packet.payload)
                     : .failure(RpcError.serverError(status: packet.status))
             } else {
-                log.warning("← response callID=\(packet.callID) status=\(packet.status) — no waiter")
+                if packet.callID == UInt32.max { log.debug("← broadcast/unsolicited response callID=\(packet.callID) status=\(packet.status)") } else { log.debug("← response callID=\(packet.callID) status=\(packet.status) — no waiter") }
             }
 
         case .serverStream:
@@ -300,7 +300,7 @@ public actor RpcConnection {
                 log.debug("← serverStream callID=\(packet.callID) bytes=\(packet.payload.count)")
                 stream.yield(packet.payload)
             } else {
-                log.warning("← serverStream callID=\(packet.callID) — no continuation (leaked stream?)")
+                log.debug("← serverStream callID=\(packet.callID) — no continuation (closed stream)")
             }
 
         case .serverError:

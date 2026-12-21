@@ -55,7 +55,7 @@ private struct SidebarIcon: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: size, weight: .semibold))
+            .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.18), radius: 0.5, y: 0.5)
             .frame(width: 24, height: 24)
@@ -78,9 +78,7 @@ struct SettingsView: View {
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
-    @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
-    @StateObject private var diagnosticsCopiedBox = StateBox<Bool>(false)
-    private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
+    @State private var selectedTab: SettingsTab? = .general
 
     var body: some View {
         NavigationSplitView {
@@ -88,7 +86,7 @@ struct SettingsView: View {
             // the selection binding type (SettingsTab?) so clicks actually
             // update $selectedTab. Without it the shorthand picks up
             // Identifiable.ID (String) and clicks compile but never track.
-            List(SettingsTab.allCases, id: \.self, selection: $selectedTabBox.value) { tab in
+            List(SettingsTab.allCases, id: \.self, selection: $selectedTab) { tab in
                 HStack(spacing: 10) {
                     SidebarIcon(symbol: tab.icon, tint: tab.tint)
                     Text(tab.localizedLabel)
@@ -98,14 +96,13 @@ struct SettingsView: View {
             .safeAreaInset(edge: .bottom) {
                 sidebarFooter
             }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 240)
+            .navigationSplitViewColumnWidth(min: 185, ideal: 200, max: 220)
         } detail: {
             detailContent
-                    .frame(minWidth: 480, minHeight: 480)
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 700, idealWidth: 740, minHeight: 580, idealHeight: 780)
-        .onAppear { loginItem.refresh() }
+        .frame(minWidth: 680, idealWidth: 720, minHeight: 560, idealHeight: 680)
+        .onAppear { Task { @MainActor in loginItem.refresh() } }
     }
 
     // MARK: Detail scaffold
@@ -143,6 +140,7 @@ struct SettingsView: View {
                 if showInCase     { inCaseBanner }
             }
             .formStyle(.grouped)
+            .toggleStyle(.switch)
             .scrollDisabled(true)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -170,19 +168,18 @@ struct SettingsView: View {
                         Button(String(localized: "Open Login Items", comment: "Button to open Login Items settings")) {
                             loginItem.openLoginItemsSettings()
                         }
-                        .controlSize(.small)
                     }
                 }
                 if let err = loginItem.lastError {
                     Text(err).font(.caption).foregroundStyle(.orange)
                 }
-                Picker("Popover theme", selection: $popoverTheme) {
-                    Text("System").tag("system")
-                    Text("Light").tag("light")
-                    Text("Dark").tag("dark")
+                Picker(String(localized: "Tema popover"), selection: $popoverTheme) {
+                    Text(String(localized: "Sistema")).tag("system")
+                    Text(String(localized: "Chiaro")).tag("light")
+                    Text(String(localized: "Scuro")).tag("dark")
                 }
                 .pickerStyle(.segmented)
-
+                
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
                         String(localized: "Open popover at launch"),
@@ -249,6 +246,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+            .toggleStyle(.switch)
     }
 
     // MARK: - Sidebar footer
@@ -284,7 +282,7 @@ struct SettingsView: View {
             HStack(spacing: 14) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: 56, height: 56)
+                    .frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "Pixel Buds Bar")
                         .font(.title3.weight(.semibold))
@@ -294,27 +292,64 @@ struct SettingsView: View {
                 }
                 Spacer()
                 Button {
-                    copyDiagnostics()
+                    exportLogs()
                 } label: {
-                    Label(
-                        diagnosticsCopiedBox.value ? String(localized: "Copied") : String(localized: "Copy diagnostics"),
-                        systemImage: diagnosticsCopiedBox.value ? "checkmark" : "doc.on.doc"
-                    )
+                    Label(String(localized: "Esporta log…"), systemImage: "square.and.arrow.down")
                 }
-                .controlSize(.small)
             }
             .padding(.vertical, 4)
         }
     }
 
-    private func copyDiagnostics() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(diagnosticsText(), forType: .string)
-        let box = diagnosticsCopiedBox
-        box.value = true
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            box.value = false
+    private func exportLogs() {
+        let panel = NSSavePanel()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        panel.nameFieldStringValue = "PixelBudsBar-log-\(formatter.string(from: Date())).txt"
+        panel.allowedContentTypes = [.plainText]
+
+        let header = diagnosticsText()
+        let activeError: String? = {
+            if let err = loginItem.lastError, !err.isEmpty { return err }
+            if case .error(let msg) = model.connectionState { return msg }
+            return nil
+        }()
+
+        panel.begin { response in
+            guard response == .OK, let url = panel.url else { return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                let systemLog = Self.fetchSystemLogs()
+                var sections: [String] = [header]
+                if let activeError {
+                    sections.append("=== Active Error ===\n\(activeError)")
+                }
+                sections.append("=== System Log (last 10m, process == PixelBudsBar) ===\n\(systemLog)")
+                let body = sections.joined(separator: "\n\n") + "\n"
+                try? body.write(to: url, atomically: true, encoding: .utf8)
+            }
+        }
+    }
+
+    private static func fetchSystemLogs() -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
+        process.arguments = [
+            "show",
+            "--last", "10m",
+            "--style", "compact",
+            "--predicate", "process == \"PixelBudsBar\""
+        ]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        do {
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return text.isEmpty ? "(no log entries found in the last 10 minutes)" : text
+        } catch {
+            return "(failed to read system log: \(error.localizedDescription))"
         }
     }
 
@@ -423,6 +458,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+            .toggleStyle(.switch)
         .disabled(model.connectionState != .connected)
     }
 
@@ -435,6 +471,7 @@ struct SettingsView: View {
             HearingHealthSection(model: model)
         }
         .formStyle(.grouped)
+            .toggleStyle(.switch)
     }
 
     // MARK: - About tab
@@ -488,6 +525,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+            .toggleStyle(.switch)
     }
 
     // MARK: - Shared section views
@@ -707,7 +745,6 @@ private struct EqualizerSection: View {
                         inProgress = nil
                         model.setEq(flat)
                     }
-                    .controlSize(.small)
                 }
             } else {
                 HStack(spacing: 6) {
@@ -921,7 +958,6 @@ private struct BalanceSection: View {
                         inProgress = nil
                         model.setVolumeAsymmetry(0)
                     }
-                    .controlSize(.small)
                 }
             } else {
                 HStack(spacing: 6) {

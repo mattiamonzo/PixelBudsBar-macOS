@@ -56,8 +56,8 @@ struct BudsPopoverView: View {
         .frame(width: 326)
         .environment(\.colorScheme, colorScheme)
         .modifier(LiquidGlassModifier())
-        .onAppear { model.acquireConnection() }
-        .onDisappear { model.releaseConnection() }
+        .onAppear { Task { @MainActor in model.acquireConnection() } }
+        .onDisappear { Task { @MainActor in model.releaseConnection() } }
     }
 
     /// Shown whenever there's no live session: the rows below are whatever
