@@ -74,6 +74,7 @@ struct SettingsView: View {
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
+    @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
@@ -175,6 +176,13 @@ struct SettingsView: View {
                 if let err = loginItem.lastError {
                     Text(err).font(.caption).foregroundStyle(.orange)
                 }
+                Picker("Popover theme", selection: $popoverTheme) {
+                    Text("System").tag("system")
+                    Text("Light").tag("light")
+                    Text("Dark").tag("dark")
+                }
+                .pickerStyle(.segmented)
+
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
                         String(localized: "Open popover at launch"),

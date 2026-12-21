@@ -23,6 +23,7 @@ extension Notification.Name {
 /// auto-open on first launch so the user discovers the icon.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    static let popoverThemeKey = "pixelBudsBar.popoverTheme"
     let model = BudsViewModel()
     let loginItem = LoginItemManager()
     let lowBatteryNotifier = LowBatteryNotifier()
@@ -150,9 +151,22 @@ observeBluetoothReconnects()
 
 
     
-    /// Pannelli sempre in aspetto scuro (vetro trasparente, testi bianchi).
+    /// Aspetto dei pannelli sincronizzato con la preferenza dell'utente.
     private func panelAppearance() -> NSAppearance? {
-        NSAppearance(named: .darkAqua)
+        switch UserDefaults.standard.string(forKey: Self.popoverThemeKey) ?? "system" {
+        case "light":
+            return NSAppearance(named: .aqua)
+        case "dark":
+            return NSAppearance(named: .darkAqua)
+        default:
+            return nil
+        }
+    }
+
+    private func applyPanelTheme() {
+        let appearance = panelAppearance()
+        panel?.appearance = appearance
+        contextPanel?.appearance = appearance
     }
 
     private func settingsAppearance() -> NSAppearance? {
@@ -204,6 +218,11 @@ observeBluetoothReconnects()
             .CombineLatest3(model.$snapshot, model.$connectionState, model.$showsLiveData)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _, _, _ in self?.refreshStatusItem() }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.applyPanelTheme() }
             .store(in: &cancellables)
 
         // Funnel each new snapshot into the low-battery notifier. Distinct

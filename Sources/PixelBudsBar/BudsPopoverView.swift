@@ -12,7 +12,16 @@ struct BudsPopoverView: View {
     private var innerFill: Color {
         return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055)
     }
-    private var colorScheme: ColorScheme { .dark }
+    @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
+    @Environment(\.colorScheme) private var systemColorScheme
+
+    private var colorScheme: ColorScheme {
+        switch popoverTheme {
+        case "light": return .light
+        case "dark":  return .dark
+        default:      return systemColorScheme
+        }
+    }
 
 
 
@@ -453,7 +462,7 @@ private struct BatteryRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(isDimmed ? .secondary : Color.white)
+                    .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                     .lineLimit(1)
                 if let placement {
                     Text(placement)
@@ -472,7 +481,7 @@ private struct BatteryRow: View {
 
             Text("\(percent)%")
                 .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(isDimmed ? .secondary : Color.white)
+                .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                 .monospacedDigit()
                 .lineLimit(1)
                 .frame(width: 42, alignment: .trailing)
@@ -505,10 +514,10 @@ private struct BatteryBar: View {
                 let fillWidth = max(geo.size.height, geo.size.width * fraction)
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.14))
+                        .fill(Color.primary.opacity(0.14))
                         .overlay(
                             Capsule()
-                                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                                .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
                         )
                     if percent > 0 {
                         Capsule()
@@ -555,23 +564,40 @@ private struct BatteryBar: View {
 
 
 private struct LiquidGlassModifier: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
+    @Environment(\.colorScheme) private var systemColorScheme
+
+    private var effectiveScheme: ColorScheme {
+        switch popoverTheme {
+        case "light": return .light
+        case "dark":  return .dark
+        default:      return systemColorScheme
+        }
+    }
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let isLight = effectiveScheme == .light
         if #available(macOS 26.0, *) {
             content
+                .environment(\.colorScheme, effectiveScheme)
                 .background(
-                    shape.fill(Color.black.opacity(0.42))
+                    shape.fill(isLight ? Color.white.opacity(0.68) : Color.black.opacity(0.42))
                 )
-                .glassEffect(.regular.tint(Color.black.opacity(0.28)), in: shape)
+                .glassEffect(
+                    isLight
+                        ? .regular.tint(Color.white.opacity(0.45))
+                        : .regular.tint(Color.black.opacity(0.28)),
+                    in: shape
+                )
         } else {
             content
+                .environment(\.colorScheme, effectiveScheme)
                 .background(
                     shape.fill(
-                        colorScheme == .dark
-                            ? Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.92))
-                            : Color(nsColor: NSColor(calibratedWhite: 0.18, alpha: 0.90))
+                        isLight
+                            ? Color(nsColor: NSColor(calibratedWhite: 0.97, alpha: 0.94))
+                            : Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.92))
                     )
                 )
                 .clipShape(shape)
