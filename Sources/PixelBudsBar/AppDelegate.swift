@@ -615,6 +615,20 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         }
     }
 
+    /// Clic sull'icona nel Dock (o riapertura da Finder/Spotlight) con l'app già aperta:
+    /// mostra le Impostazioni. Se sono già aperte le porta solo davanti, senza ricentrarle.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let win = settingsWindow, win.isVisible {
+            closePanel()
+            closeContextPanel()
+            NSApp.activate(ignoringOtherApps: true)
+            win.makeKeyAndOrderFront(nil)
+        } else {
+            openSettings()
+        }
+        return false
+    }
+
     nonisolated func windowWillClose(_ notification: Notification) {
         // Bounce to the main actor since the protocol method is nonisolated.
         Task { @MainActor in
