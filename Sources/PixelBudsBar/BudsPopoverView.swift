@@ -558,36 +558,21 @@ private struct LiquidGlassModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         if #available(macOS 26.0, *) {
             content
-                .glassEffect(.clear, in: shape)
-                .overlay(
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [.white.opacity(0.55), .white.opacity(0.08), .white.opacity(0.05), .white.opacity(0.35)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 0.75
-                    )
-                    .allowsHitTesting(false)
+                .background(
+                    shape.fill(Color.black.opacity(0.42))
                 )
+                .glassEffect(.regular.tint(Color.black.opacity(0.28)), in: shape)
         } else {
             content
                 .background(
                     shape.fill(
                         colorScheme == .dark
-                            ? Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.97))
-                            : Color(nsColor: NSColor(calibratedWhite: 0.97, alpha: 0.97))
+                            ? Color(nsColor: NSColor(calibratedWhite: 0.13, alpha: 0.92))
+                            : Color(nsColor: NSColor(calibratedWhite: 0.18, alpha: 0.90))
                     )
-                )
-                .overlay(
-                    shape.strokeBorder(
-                        colorScheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.12),
-                        lineWidth: 0.75
-                    )
-                    .allowsHitTesting(false)
                 )
                 .clipShape(shape)
         }
