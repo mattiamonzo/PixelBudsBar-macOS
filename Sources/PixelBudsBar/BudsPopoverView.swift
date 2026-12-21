@@ -260,7 +260,8 @@ struct BudsPopoverView: View {
     }
 
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
-        VStack(spacing: 5) {
+        let anyBolt = snap.leftCharging || snap.rightCharging || snap.caseCharging || snap.leftInCase || snap.rightInCase
+        return VStack(spacing: 8) {
             BatteryRow(
                 iconName: "left_bud",
                 label: String(localized: "Left", comment: "Earbud side label"),
@@ -268,7 +269,8 @@ struct BudsPopoverView: View {
                 charging: snap.leftCharging,
                 placement: snap.leftInCase ? String(localized: "in case", comment: "Earbud placement label") : nil,
                 stale: snap.leftStale || !live,
-                disconnected: !live
+                disconnected: !live,
+                showBoltColumn: anyBolt
             )
             BatteryRow(
                 iconName: "right_bud",
@@ -277,7 +279,8 @@ struct BudsPopoverView: View {
                 charging: snap.rightCharging,
                 placement: snap.rightInCase ? String(localized: "in case", comment: "Earbud placement label") : nil,
                 stale: snap.rightStale || !live,
-                disconnected: !live
+                disconnected: !live,
+                showBoltColumn: anyBolt
             )
 
             let defaults = UserDefaults.standard
@@ -294,8 +297,9 @@ struct BudsPopoverView: View {
                     placement: nil,
                     stale: snap.caseStale || !live,
                     isCase: true,
-                    disconnected: !live
-                )
+                    disconnected: !live,
+                showBoltColumn: anyBolt
+            )
                 .onAppear {
                     if live && !snap.caseStale {
                         defaults.set(Int(snap.caseBattery), forKey: caseKey)
@@ -321,8 +325,9 @@ struct BudsPopoverView: View {
                         placement: nil,
                         stale: true,
                         isCase: true,
-                        disconnected: !live
-                    )
+                        disconnected: !live,
+                showBoltColumn: anyBolt
+            )
                 }
             }
         }
@@ -454,6 +459,7 @@ private struct BatteryRow: View {
     var stale = false
     var isCase = false
     var disconnected = false
+    var showBoltColumn = false
 
     private var isDimmed: Bool {
         disconnected || (stale && !isCase)
@@ -477,25 +483,36 @@ private struct BatteryRow: View {
                         .lineLimit(1)
                 }
             }
-            .frame(minWidth: 64, maxWidth: .infinity, alignment: .leading)
+            .frame(width: 78, alignment: .leading)
 
-            Image(systemName: "bolt.fill")
-                .foregroundStyle(.green)
-                .imageScale(.small)
-                .frame(width: 12, alignment: .center)
-                .opacity((charging || (placement != nil && !isCase)) ? 1 : 0)
+            HStack(spacing: 4) {
+                if showBoltColumn {
+                    Group {
+                        if charging || (placement != nil && !isCase) {
+                            Image(systemName: "bolt.fill")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.green)
+                        } else {
+                            Color.clear
+                        }
+                    }
+                    .frame(width: 14, height: 14, alignment: .center)
+                    .transition(.opacity.combined(with: .scale(scale: 0.75)))
+                }
 
-            Text("\(percent)%")
-                .font(.system(size: 12, weight: .medium, design: .rounded))
-                .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .frame(width: 40, alignment: .trailing)
+                Text("\(percent)%")
+                    .font(.system(size: 13, weight: .medium).monospacedDigit())
+                    .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
+                    .lineLimit(1)
+                    .frame(width: 42, alignment: .trailing)
+            }
+            .fixedSize(horizontal: true, vertical: false)
 
             BatteryBar(percent: percent, charging: charging)
-                .frame(width: 72, height: 7)
+                .frame(minWidth: 56, maxWidth: .infinity, minHeight: 6, maxHeight: 6)
                 .opacity(isDimmed ? 0.45 : 1)
         }
+        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: showBoltColumn)
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
     }
 }

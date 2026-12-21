@@ -1,9 +1,10 @@
 # Novità di Pixel Buds Bar
 
-## Versione 0.2.9
+## Versione 0.2.14
 - Aggiornamento build e allineamento interfaccia.
 
 ## Cronologia recente
+- (2026-12-21)  snapshot prima di BudsBatteryCard
 - (2026-12-21) Remove StateBox wrapper, unify localization keys, add release script
 - (2026-12-21) Fix SwiftUI view-update/layout warnings and reduce RPC log noise
 - (2026-12-21) Update MODIFICHE.md and README.md from full git history
@@ -23,4 +24,3 @@
 - (2026-12-20) Liquid Glass v2
 - (2026-12-20) Update app icon
 - (2026-12-20) Improve light mode contrast and fix Space behavior for settings window
-- (2026-12-20) Fix popover background placement, appearance picker, and Space pinning
