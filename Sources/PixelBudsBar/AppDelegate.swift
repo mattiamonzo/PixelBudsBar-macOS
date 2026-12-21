@@ -26,7 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let model = BudsViewModel()
     let loginItem = LoginItemManager()
     let lowBatteryNotifier = LowBatteryNotifier()
-    @Published var appearanceMode: AppearanceMode = AppearanceMode.current()
 
 private var statusItem: NSStatusItem!
     private var panel: NSPanel?
@@ -59,11 +58,13 @@ private var statusItem: NSStatusItem!
         configureStatusItem()
         configurePopover()
         observeModel()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshStatusItem() }
+        }
 
         // If the user has background monitoring enabled (default ON) acquire
         // a long-lived connection slot now so battery alerts work without
         // requiring the popover to be open.
-        applyAppearanceMode(appearanceMode)
         model.bootstrapBackgroundMonitoring()
 observeBluetoothReconnects()
 
@@ -77,6 +78,13 @@ observeBluetoothReconnects()
             // so the call into our @MainActor method type-checks without an
             // extra Task hop.
             MainActor.assumeIsolated {
+                self?.openSettings()
+            }
+        }
+
+        if UserDefaults.standard.bool(forKey: "pixelBudsBar.reopenSettings") {
+            UserDefaults.standard.removeObject(forKey: "pixelBudsBar.reopenSettings")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
                 self?.openSettings()
             }
         }
@@ -117,27 +125,22 @@ observeBluetoothReconnects()
     }
 
     
-func applyAppearanceMode(_ mode: AppearanceMode) {
-        appearanceMode = mode
-        UserDefaults.standard.set(mode.rawValue, forKey: AppearanceMode.storageKey)
-        NSApp.appearance = mode.nsAppearance
-        settingsWindow?.appearance = mode.nsAppearance
-        panel?.appearance = panelAppearance()
-        contextPanel?.appearance = panelAppearance()
-    }
+
 
     
-    /// Unica fonte per l'aspetto dei pannelli: Liquid Glass ON = sempre scuro
-    /// (testi bianchi), OFF = segue la modalità scelta (nil = Sistema).
+    /// Pannelli sempre in aspetto scuro (vetro trasparente, testi bianchi).
     private func panelAppearance() -> NSAppearance? {
-        let liquid = UserDefaults.standard.object(forKey: "useLiquidGlass") as? Bool ?? true
-        return liquid ? NSAppearance(named: .darkAqua) : appearanceMode.nsAppearance
+        NSAppearance(named: .darkAqua)
+    }
+
+    private func settingsAppearance() -> NSAppearance? {
+        NSAppearance(named: .aqua)
     }
 
     private func pinWindowToCurrentSpace(_ window: NSWindow?, center: Bool = false) {
         guard let window else { return }
         if window === settingsWindow || window.styleMask.contains(.titled) {
-            window.collectionBehavior = [.moveToActiveSpace]
+            window.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
         } else {
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         }
@@ -193,6 +196,10 @@ func applyAppearanceMode(_ mode: AppearanceMode) {
             .sink { [weak self] snap in
                 guard let self else { return }
 lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
+                if snap.caseChargingKnown && snap.caseBattery > 0 {
+                    UserDefaults.standard.set(Int(snap.caseBattery), forKey: "lastKnownCaseBattery")
+                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastKnownCaseTime")
+                }
             }
             .store(in: &cancellables)
     }
@@ -251,8 +258,18 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             let ancBadge = Self.ancBadgeColor(for: model.snapshot?.anc)
             let lowBattery = Self.hasLowBattery(snapshot: model.snapshot)
             button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData)
-            button.title = ""
+            button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
+    }
+
+    private static func menuBarPercentTitle(snapshot: BudsViewModel.BudsSnapshot?, live: Bool) -> String {
+        guard UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar"),
+              live, let s = snapshot else { return "" }
+        var values: [Int32] = []
+        if !s.leftStale && s.leftBattery > 0 { values.append(s.leftBattery) }
+        if !s.rightStale && s.rightBattery > 0 { values.append(s.rightBattery) }
+        guard let low = values.min() else { return "" }
+        return " \(low)%"
     }
 
     private static func ancBadgeColor(for state: MaestroPw_AncState?) -> NSColor? {
@@ -323,7 +340,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
-        p.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true)
+        p.makeKeyAndOrderFront(nil)
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -474,7 +492,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
-        p.orderFrontRegardless()
+        NSApp.activate(ignoringOtherApps: true)
+        p.makeKeyAndOrderFront(nil)
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -515,7 +534,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     func openSettings() {
         if settingsWindow == nil {
             let controller = NSHostingController(
-                rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier, appearanceMode: Binding(get: { self.appearanceMode }, set: { self.applyAppearanceMode($0) }))
+                rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier)
             )
             controller.sizingOptions = .preferredContentSize
 
@@ -532,6 +551,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             window.contentViewController = controller
             window.title = String(localized: "Pixel Buds Settings")
             window.isReleasedWhenClosed = false
+            window.appearance = settingsAppearance()
             pinWindowToCurrentSpace(window, center: true)
             window.delegate = self
             window.center()
@@ -543,19 +563,33 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             model.acquireConnection()
             settingsHoldsConnection = true
         }
-        panel?.orderOut(nil)
-        contextPanel?.orderOut(nil)
+        closePanel()
+        closeContextPanel()
         // Accessory apps don't bring windows to front via .activate alone;
         // temporarily switch to .regular so the OS treats the settings window
         // as a real app window. We flip back to .accessory on close.
         if let win = settingsWindow {
-            pinWindowToCurrentSpace(win, center: true)
+            let centerWindow = { (tag: String) in
+                win.contentView?.layoutSubtreeIfNeeded()
+                let targetSize = win.frame.size
+                if let screen = self.statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
+                    let vf = screen.visibleFrame
+                    let origin = NSPoint(
+                        x: round(vf.midX - targetSize.width / 2),
+                        y: round(vf.midY - targetSize.height / 2)
+                    )
+                    win.setFrame(NSRect(origin: origin, size: targetSize), display: true, animate: false)
+                } else {
+                    win.center()
+                }
+            }
+            win.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
             NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            win.center()
+            centerWindow("before")
             win.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.async {
-                win.center()
+                centerWindow("after")
             }
         } else {
             NSApp.setActivationPolicy(.regular)
@@ -588,7 +622,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         for bundle in [Bundle.main, Bundle.module] {
             if let url = bundle.url(forResource: "BudsTemplate", withExtension: "png"),
                let img = NSImage(contentsOf: url) {
-                img.size = iconSize
                 img.isTemplate = true
                 return img
             }
@@ -608,9 +641,24 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         let size = iconSize
         let composite = NSImage(size: size, flipped: false) { rect in
             // 1. Colorata quando connesse, attenuata quando disconnesse.
-            (connected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.40)).setFill()
-            rect.fill()
-            template.draw(in: rect,
+            let tSize = template.size
+            let drawRect: NSRect
+            if tSize.width > 0 && tSize.height > 0 {
+                let scale = min(rect.width / tSize.width, rect.height / tSize.height)
+                let w = tSize.width * scale
+                let h = tSize.height * scale
+                drawRect = NSRect(
+                    x: rect.midX - w / 2,
+                    y: rect.midY - h / 2,
+                    width: w,
+                    height: h
+                )
+            } else {
+                drawRect = rect
+            }
+            (connected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.45)).setFill()
+            drawRect.fill()
+            template.draw(in: drawRect,
                           from: .zero,
                           operation: .destinationIn,
                           fraction: 1.0)
@@ -664,8 +712,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
 
 private struct GlassContextMenuView: View {
-    @AppStorage("useLiquidGlass") private var useLiquid = true
-    @Environment(\.colorScheme) private var envScheme
     let onReconnect: () -> Void
     let onSettings: () -> Void
     let onQuit: () -> Void
@@ -686,7 +732,7 @@ private struct GlassContextMenuView: View {
         }
         .padding(6)
         .frame(width: 220)
-        .environment(\.colorScheme, useLiquid ? .dark : envScheme)
+        .environment(\.colorScheme, .dark)
         .modifier(ContextGlassModifier())
     }
 
@@ -753,6 +799,8 @@ private struct ContextGlassModifier: ViewModifier {
 
 @MainActor
 func relaunchPixelBudsBar() {
+    UserDefaults.standard.set(true, forKey: "pixelBudsBar.reopenSettings")
+    UserDefaults.standard.synchronize()
     let path = Bundle.main.bundlePath
     let pid = ProcessInfo.processInfo.processIdentifier
     let task = Process()

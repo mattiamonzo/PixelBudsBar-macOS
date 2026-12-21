@@ -42,10 +42,9 @@ struct SettingsView: View {
     @ObservedObject var model: BudsViewModel
     @ObservedObject var loginItem: LoginItemManager
     let notifier: LowBatteryNotifier
-    @Binding var appearanceMode: AppearanceMode
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
-    @AppStorage("useLiquidGlass") private var useLiquidGlass = true
+    @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
     @StateObject private var forceEnglishBox = StateBox<Bool>(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first == "en")
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
     private var selectedTab: SettingsTab? { get { selectedTabBox.value } nonmutating set { selectedTabBox.value = newValue } }
@@ -121,7 +120,7 @@ struct SettingsView: View {
                 )) {
                     labeledRow(
                         String(localized: "Background battery monitoring"),
-                        String(localized: "Keeps the connection alive between popover sessions so the app can notify you when a bud or the case drops below 15%.")
+                        tr("Mantiene la connessione con gli auricolari anche a popover chiuso, così batteria, icona e avvisi restano aggiornati. Se lo spegni, la connessione resta aperta solo mentre popover o impostazioni sono aperti.", "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
                     )
                 }
                 Toggle(isOn: Binding(
@@ -130,38 +129,15 @@ struct SettingsView: View {
             )) {
                 labeledRow(
                     String(localized: "Notifiche batteria scarica"),
-                    String(localized: "Avvisa quando un auricolare o la custodia scende al 15% o meno.")
+                    tr("Notifica quando un auricolare o la custodia scende al 15% o meno. Non avvisa per ciò che è in carica. A popover chiuso serve il monitoraggio in background. Il pallino rosso nell'icona resta attivo a prescindere da questa opzione.", "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
                 )
             }
 
-                if !useLiquidGlass {
-Picker(selection: $appearanceMode) {
-                ForEach(AppearanceMode.allCases) { mode in
-                    Text(mode.label).tag(mode)
-                }
-            } label: {
-                labeledRow(
-                    String(localized: "Aspetto"),
-                    String(localized: "Scegli se seguire il sistema o forzare chiaro o scuro.")
-                )
-            }
-            .pickerStyle(.segmented)
-                }
+                
 
-                Toggle(isOn: Binding(
-                    get: { useLiquidGlass },
-                    set: { newValue in
-                        guard newValue != useLiquidGlass else { return }
-                        useLiquidGlass = newValue
-                        UserDefaults.standard.synchronize()
-                        relaunchPixelBudsBar()
-                    }
-                )) {
-                    labeledRow(
-                        String(localized: "Modalità Liquid Glass"),
-                        String(localized: "Attiva vetro trasparente, bolle ANC lucide e barre batteria con riflesso nel popover. Riavvia l'app.")
-                    )
-                }
+                
+
+                
 
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
@@ -169,10 +145,16 @@ Picker(selection: $appearanceMode) {
                 )) {
                     labeledRow(String(localized: "Launch at login"), loginItemSubtitle)
                 }
+                Toggle(isOn: $showPercentInMenuBar) {
+                    labeledRow(
+                        String(localized: "Percentuale nella barra dei menu"),
+                        tr("Mostra accanto all'icona la carica più bassa tra sinistro e destro. Sparisce quando non sei connesso.", "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
+                    )
+                }
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
                         String(localized: "Open popover at launch"),
-                        String(localized: "Pops the menu-bar popover every time the app starts so battery and connection are visible at a glance. Turn off for a quiet launch.")
+                        tr("All'avvio mostra subito il popover (dopo circa mezzo secondo) con batteria e connessione. Spento: parte in silenzio e resta solo l'icona nella barra dei menu.", "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon.")
                     )
                 }
                 Toggle(isOn: Binding(
@@ -190,7 +172,7 @@ Picker(selection: $appearanceMode) {
                 )) {
                     labeledRow(
                         String(localized: "Force English language"),
-                        String(localized: "Overrides the system language. The app will relaunch to apply.")
+                        tr("Usa l'inglese al posto della lingua di sistema. L'app si riavvia e riapre le impostazioni.", "Uses English instead of the system language. The app relaunches and reopens Settings.")
                     )
                 }
                 if loginItem.state == .requiresApproval {
@@ -213,6 +195,7 @@ Picker(selection: $appearanceMode) {
         }
         .formStyle(.grouped)
     }
+
 
     // MARK: - Controls tab
 
@@ -430,6 +413,10 @@ Picker(selection: $appearanceMode) {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func tr(_ it: String, _ en: String) -> String {
+        (Locale.preferredLanguages.first ?? "en").hasPrefix("it") ? it : en
     }
 
     private var loginItemSubtitle: String {

@@ -9,13 +9,10 @@ struct BudsPopoverView: View {
     @ObservedObject var model: BudsViewModel
     @Namespace private var ancNamespace
     @StateObject private var spin = SpinBox()
-    @AppStorage("useLiquidGlass") private var useLiquidGlass: Bool = true
-    @Environment(\.colorScheme) private var envScheme
-    @AppStorage("pixelBudsBar.appearanceMode") private var appearanceRaw = "system"
     private var innerFill: Color {
         return colorScheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.055)
     }
-    private var colorScheme: ColorScheme { useLiquidGlass ? .dark : envScheme }
+    private var colorScheme: ColorScheme { .dark }
 
 private var panelBackground: Color {
     colorScheme == .dark
@@ -51,9 +48,9 @@ private var panelBackground: Color {
 
         }
         .padding(16)
-        .frame(width: 296)
+        .frame(width: 326)
         .environment(\.colorScheme, colorScheme)
-        .modifier(LiquidGlassModifier(enabled: useLiquidGlass))
+        .modifier(LiquidGlassModifier())
         .onAppear { model.acquireConnection() }
         .onDisappear { model.releaseConnection() }
     }
@@ -305,18 +302,22 @@ private var panelBackground: Color {
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
         VStack(spacing: 10) {
             BatteryRow(
+                iconName: "left_bud",
                 label: String(localized: "Left", comment: "Earbud side label"),
                 percent: Int(snap.leftBattery),
                 charging: snap.leftCharging,
                 placement: snap.leftInCase ? String(localized: "in case", comment: "Earbud placement label") : nil,
-                stale: snap.leftStale || !live
+                stale: snap.leftStale || !live,
+                disconnected: !live
             )
             BatteryRow(
+                iconName: "right_bud",
                 label: String(localized: "Right", comment: "Earbud side label"),
                 percent: Int(snap.rightBattery),
                 charging: snap.rightCharging,
                 placement: snap.rightInCase ? String(localized: "in case", comment: "Earbud placement label") : nil,
-                stale: snap.rightStale || !live
+                stale: snap.rightStale || !live,
+                disconnected: !live
             )
             let defaults = UserDefaults.standard
             let caseKey = "lastKnownCaseBattery"
@@ -324,26 +325,42 @@ private var panelBackground: Color {
             let maxAge: TimeInterval = 6 * 3600 // 6 ore: dopo sparisce come sul Pixel
 
             if snap.caseChargingKnown && snap.caseBattery > 0 {
-                let _ = defaults.set(Int(snap.caseBattery), forKey: caseKey)
-                let _ = defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
                 BatteryRow(
+                    iconName: (live && ((snap.leftInCase && !snap.leftStale) || (snap.rightInCase && !snap.rightStale))) ? "case_open" : "case_closed",
                     label: String(localized: "Case", comment: "Battery case label"),
                     percent: Int(snap.caseBattery),
                     charging: snap.caseCharging,
                     placement: nil,
-                    stale: snap.caseStale || !live
+                    stale: snap.caseStale || !live,
+                    isCase: true,
+                    disconnected: !live
                 )
+                .onAppear {
+                    if live && !snap.caseStale {
+                        defaults.set(Int(snap.caseBattery), forKey: caseKey)
+                        defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
+                    }
+                }
+                .onChange(of: snap.caseBattery) { _, newValue in
+                    if live && !snap.caseStale && newValue > 0 {
+                        defaults.set(Int(newValue), forKey: caseKey)
+                        defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
+                    }
+                }
             } else {
                 let savedPct = defaults.integer(forKey: caseKey)
                 let savedTime = defaults.double(forKey: timeKey)
                 let isFresh = savedTime > 0 && (Date().timeIntervalSince1970 - savedTime) < maxAge
                 if savedPct > 0 && isFresh {
                     BatteryRow(
+                        iconName: "case_closed",
                         label: String(localized: "Case", comment: "Battery case label"),
                         percent: savedPct,
                         charging: false,
                         placement: nil,
-                        stale: true
+                        stale: true,
+                        isCase: true,
+                        disconnected: !live
                     )
                 }
             }
@@ -395,8 +412,7 @@ private var panelBackground: Color {
                             .background {
                                 if isSelected {
                                     if #available(macOS 26.0, *) {
-                                        if useLiquidGlass {
-                                            Capsule()
+                                        Capsule()
                                                 .fill(
                                                     LinearGradient(
                                                         colors: [color.opacity(0.95), color.opacity(0.75)],
@@ -428,23 +444,6 @@ private var panelBackground: Color {
                                                 .shadow(color: color.opacity(0.45), radius: 6, y: 2)
                                                 .glassEffect(.clear.tint(color.opacity(0.22)), in: Capsule())
                                                 .matchedGeometryEffect(id: "ancPill", in: ancNamespace)
-                                        } else {
-                                            Capsule()
-                                                .fill(color.opacity(0.82))
-                                                .overlay(
-                                                    Capsule()
-                                                        .strokeBorder(
-                                                            LinearGradient(
-                                                                colors: [.white.opacity(0.38), .white.opacity(0.08)],
-                                                                startPoint: .top,
-                                                                endPoint: .bottom
-                                                            ),
-                                                            lineWidth: 0.7
-                                                        )
-                                                )
-                                                .glassEffect(.regular.tint(color.opacity(0.25)), in: Capsule())
-                                                .matchedGeometryEffect(id: "ancPill", in: ancNamespace)
-                                        }
                                     } else {
                                         Capsule()
                                             .fill(color.opacity(0.88))
@@ -500,53 +499,63 @@ private var panelBackground: Color {
 }
 
 private struct BatteryRow: View {
-    @AppStorage("useLiquidGlass") private var useLiquidGlass: Bool = true
+    let iconName: String
     let label: String
     let percent: Int
     let charging: Bool
     let placement: String?
-    /// Last-known level from a closed case: dimmed, with no charging bolt
-    /// because we can't see whether it's charging.
     var stale = false
+    var isCase = false
+    var disconnected = false
 
-    /// Fixed-width columns so every row lines up and nothing shifts when the
-    /// bolt or placement text comes and goes:
-    /// label · placement · bolt · percent (room for "100%") · bar (fills the rest).
+    private var isDimmed: Bool {
+        disconnected || (stale && !isCase)
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
+            BudsIconView(resourceName: iconName, fallbackSymbol: "earbuds", size: 22)
+                .frame(width: 24, height: 24, alignment: .center)
+                .opacity(isDimmed ? 0.45 : 1)
+
             VStack(alignment: .leading, spacing: 1) {
                 Text(label)
                     .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(isDimmed ? .secondary : Color.white)
                     .lineLimit(1)
                 if let placement {
                     Text(placement)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(width: 92, alignment: .leading)
+
             Image(systemName: "bolt.fill")
                 .foregroundStyle(.green)
                 .imageScale(.small)
-                .opacity(charging && !stale ? 1 : 0)
-                .frame(width: 12)
+                .frame(width: 14, alignment: .center)
+                .opacity((charging && !stale && !disconnected) ? 1 : 0)
+
             Text("\(percent)%")
                 .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(isDimmed ? .secondary : Color.white)
                 .monospacedDigit()
-                .frame(width: 36, alignment: .trailing)
-            BatteryBar(percent: percent, charging: charging, liquid: useLiquidGlass)
-                .frame(width: 72)
+                .lineLimit(1)
+                .frame(width: 42, alignment: .trailing)
+
+            BatteryBar(percent: percent, charging: charging)
+                .frame(width: 66, height: 10)
+                .opacity(isDimmed ? 0.45 : 1)
         }
-        .opacity(stale ? 0.4 : 1)
+        .frame(width: 270, height: 30, alignment: .leading)
     }
 }
 
 private struct BatteryBar: View {
     let percent: Int
     let charging: Bool
-    var liquid: Bool = true
 
     private var fraction: CGFloat {
         CGFloat(max(0, min(100, percent))) / 100.0
@@ -554,14 +563,13 @@ private struct BatteryBar: View {
 
     private var baseColor: Color {
         if charging { return .green }
-        if percent < 20 { return .red }
-        if percent < 40 { return .orange }
+        if percent <= 20 { return .red }
+        if percent <= 50 { return Color(red: 0.98, green: 0.74, blue: 0.02) }
         return .green
     }
 
     var body: some View {
-        if liquid {
-            GeometryReader { geo in
+        GeometryReader { geo in
                 let fillWidth = max(geo.size.height, geo.size.width * fraction)
                 ZStack(alignment: .leading) {
                     Capsule()
@@ -607,40 +615,19 @@ private struct BatteryBar: View {
                 }
             }
             .frame(height: 7)
-        } else {
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(.quaternary)
-                    Capsule()
-                        .fill(percent < 20 ? .red : (percent < 40 ? .yellow : .green))
-                        .frame(width: geo.size.width * fraction)
-                }
-            }
-            .frame(height: 7)
-        }
     }
 }
 
 
 
-private func resolvedColorScheme(appearanceRaw: String, liquid: Bool) -> ColorScheme? {
-    if liquid { return .dark }
-    switch appearanceRaw {
-    case "light": return .light
-    case "dark": return .dark
-    default: return nil
-    }
-}
+
 
 private struct LiquidGlassModifier: ViewModifier {
-    let enabled: Bool
-    @AppStorage("pixelBudsBar.appearanceMode") private var appearanceRaw = "system"
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        if #available(macOS 26.0, *), enabled {
+        if #available(macOS 26.0, *) {
             content
                 .glassEffect(.clear, in: shape)
                 .overlay(
@@ -676,10 +663,3 @@ private struct LiquidGlassModifier: ViewModifier {
 }
 
 
-func pixelBudsIsLight(_ raw: String) -> Bool {
-    switch raw {
-    case "light": return true
-    case "dark": return false
-    default: return NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .aqua
-    }
-}

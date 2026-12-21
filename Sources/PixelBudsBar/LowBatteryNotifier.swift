@@ -25,6 +25,8 @@ final class LowBatteryNotifier {
 
     private let lowThreshold = 15
     private let rearmThreshold = 20
+    private let caseLowThreshold = 49
+    private let caseRearmThreshold = 55
 
     private var leftArmed = true
     private var rightArmed = true
@@ -55,18 +57,29 @@ final class LowBatteryNotifier {
                 source: .case,
                 level: Int(snapshot.caseBattery),
                 armed: &caseArmed,
-                label: String(localized: "Case")
+                label: String(localized: "Case"),
+                low: caseLowThreshold,
+                rearm: caseRearmThreshold
             )
         }
     }
 
-    private func step(source: SourceKey, level: Int, armed: inout Bool, label: String) {
-        if armed && level > 0 && level <= lowThreshold {
+    private func step(
+        source: SourceKey,
+        level: Int,
+        armed: inout Bool,
+        label: String,
+        low: Int? = nil,
+        rearm: Int? = nil
+    ) {
+        let l = low ?? lowThreshold
+        let r = rearm ?? rearmThreshold
+        if armed && level > 0 && level <= l {
             armed = false
             postNotification(source: source, label: label, level: level)
             return
         }
-        if !armed && level >= rearmThreshold {
+        if !armed && level >= r {
             armed = true
         }
     }
