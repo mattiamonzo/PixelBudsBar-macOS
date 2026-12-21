@@ -182,3 +182,15 @@ RFCOMM channel.
 MIT — see [`LICENSE`](LICENSE).
 
 Files under `Reference/` retain their original (Apache-2.0 / MIT) licensing from upstream.
+
+## Modifiche locali (Changelog)
+
+Questa copia include modifiche e fix rispetto alla repository originale su GitHub:
+
+- **Tema popover (System / Light / Dark):** selettore nelle impostazioni con adattamento live di `NSAppearance`, testi semantici (`Color.primary`/`Color.secondary`) e contrasto vetro chiaro/scuro.
+- **Stile Liquid Glass & UI popover:** look traslucido per macOS 26+, icona fulmine ricarica visibile anche con cuffia in custodia disconnessa e nuove immagini per auricolari e custodia.
+- **Impostazioni e localizzazione:** tab unificati (General/Battery), slider Balance centrato, soglia batteria scarica configurabile e traduzione italiana allineata all'app Pixel Buds.
+- **Stabilità e notifiche:** fix dello Space switching alla chiusura del popover, observer `UserDefaults` corretto per la menu bar e fix del loop notifiche `.denied`.
+- **Build & Versioning:** aggiornamento alla versione `0.2.0` (build `3`), `BuildTimestamp` automatico e nuova icona app.
+
+Per la cronologia completa commit per commit vedi [`MODIFICHE.md`](MODIFICHE.md).
