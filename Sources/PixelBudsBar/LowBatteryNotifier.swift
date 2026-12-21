@@ -4,6 +4,18 @@ import Foundation
 @MainActor
 final class LowBatteryNotifier {
     static let enabledKey = "pixelBudsBar.lowBatteryNotificationsEnabled"
+    static let thresholdKey = "pixelBudsBar.lowBatteryThreshold"
+    static let thresholdOptions = [10, 15, 20, 30]
+
+    var threshold: Int {
+        get {
+            let v = UserDefaults.standard.integer(forKey: Self.thresholdKey)
+            return Self.thresholdOptions.contains(v) ? v : 15
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Self.thresholdKey)
+        }
+    }
 
     var isEnabled: Bool {
         get {
@@ -23,8 +35,8 @@ final class LowBatteryNotifier {
         case `case`
     }
 
-    private let lowThreshold = 15
-    private let rearmThreshold = 20
+    private var lowThreshold: Int { threshold }
+    private var rearmThreshold: Int { threshold + 5 }
     private let caseLowThreshold = 49
     private let caseRearmThreshold = 55
 

@@ -161,3 +161,5 @@
 "Version" = "Versione";
 "Copy diagnostics" = "Copia diagnostica";
 "Copied" = "Copiato";
+"Notification threshold" = "Soglia notifica";
+"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Invia una notifica quando un auricolare scende alla soglia selezionata o sotto (custodia al 49%). Gli auricolari in carica vengono ignorati. Richiede il monitoraggio in background quando il popover è chiuso.";

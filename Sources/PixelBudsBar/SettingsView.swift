@@ -78,6 +78,7 @@ struct SettingsView: View {
 
     @AppStorage(AppDelegate.autoOpenOnLaunchKey) private var autoOpenOnLaunch = true
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
+    @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @StateObject private var languageBox = StateBox<String>(SettingsView.currentLanguageCode())
     @StateObject private var selectedTabBox = StateBox<SettingsTab?>(.general)
     @StateObject private var diagnosticsCopiedBox = StateBox<Bool>(false)
@@ -223,9 +224,16 @@ struct SettingsView: View {
                 )) {
                     labeledRow(
                         String(localized: "Low battery notifications"),
-                        String(localized: "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.")
+                        String(localized: "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed.")
                     )
                 }
+                Picker(String(localized: "Notification threshold"), selection: $lowBatteryThreshold) {
+                    ForEach(LowBatteryNotifier.thresholdOptions, id: \.self) { value in
+                        Text("\(value)%").tag(value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!notifier.isEnabled)
             }
             Section("Menu bar") {
                 Toggle(isOn: $showPercentInMenuBar) {
