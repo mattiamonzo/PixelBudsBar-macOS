@@ -139,9 +139,7 @@ final class LowBatteryNotifier {
                     }
                 }
             case .denied, .ephemeral:
-                Task { @MainActor in
-                    self.rearm(source: source)
-                }
+                break
             @unknown default:
                 break
             }

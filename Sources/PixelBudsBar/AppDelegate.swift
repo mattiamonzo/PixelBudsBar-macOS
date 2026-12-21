@@ -59,7 +59,13 @@ private var statusItem: NSStatusItem!
         configurePopover()
         observeModel()
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
-            .map { _ in UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") }
+            .map { _ in
+                [
+                    UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") ? 1 : 0,
+                    UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
+                    UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
+                ]
+            }
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.refreshStatusItem() }
@@ -187,7 +193,6 @@ observeBluetoothReconnects()
         p.appearance = panelAppearance()
         p.hasShadow = true
         pinWindowToCurrentSpace(p, center: false)
-    p.appearance = panelAppearance()
         p.level = .popUpMenu
         p.delegate = self
         p.contentViewController = hosting
@@ -272,7 +277,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // something. For Off/Unknown we keep the plain template so the
             // icon still inverts on click and follows label color naturally.
             let ancBadge = Self.ancBadgeColor(for: model.snapshot?.anc)
-            let lowBattery = Self.hasLowBattery(snapshot: model.snapshot)
+            let lowBattery = Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
             button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData)
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
@@ -306,9 +311,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     /// that's actively charging — same reasoning as LowBatteryNotifier: the
     /// user just docked it, surfacing a "low" indicator is noise. A stale bud
     /// is asleep in a closed case, which is charging it, so it's skipped too.
-    private static func hasLowBattery(snapshot: BudsViewModel.BudsSnapshot?) -> Bool {
+    private static func hasLowBattery(snapshot: BudsViewModel.BudsSnapshot?, threshold: Int32 = 15) -> Bool {
         guard let s = snapshot else { return false }
-        let threshold: Int32 = 15
         if !s.leftCharging && !s.leftStale && s.leftBattery > 0 && s.leftBattery <= threshold { return true }
         if !s.rightCharging && !s.rightStale && s.rightBattery > 0 && s.rightBattery <= threshold { return true }
         if s.caseChargingKnown && !s.caseCharging && s.caseBattery > 0 && s.caseBattery <= threshold {
