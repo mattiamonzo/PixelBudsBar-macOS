@@ -21,6 +21,10 @@ extension Notification.Name {
 /// We use NSStatusItem instead of SwiftUI's MenuBarExtra because MenuBarExtra
 /// doesn't expose programmatic control over its popover — we need that to
 /// auto-open on first launch so the user discovers the icon.
+private final class KeyablePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static let popoverThemeKey = "pixelBudsBar.popoverTheme"
@@ -196,7 +200,7 @@ observeBluetoothReconnects()
         let hosting = NSHostingController(rootView: BudsPopoverView(model: model))
         hosting.sizingOptions = .preferredContentSize
 
-        let p = NSPanel(
+        let p = KeyablePanel(
             contentRect: NSRect(x: 0, y: 0, width: 280, height: 200),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -506,7 +510,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             let hosting = NSHostingController(rootView: view)
             hosting.sizingOptions = .preferredContentSize
 
-            let p = NSPanel(
+            let p = KeyablePanel(
                 contentRect: NSRect(x: 0, y: 0, width: 220, height: 120),
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
@@ -617,7 +621,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         // as a real app window. We flip back to .accessory on close.
         if let win = settingsWindow {
             let centerWindow = { (tag: String) in
-                win.contentView?.layoutSubtreeIfNeeded()
+                // layoutSubtreeIfNeeded removed to avoid AppKit recursion warning
                 let targetSize = win.frame.size
                 if let screen = self.statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
                     let vf = screen.visibleFrame

@@ -754,8 +754,8 @@ final class BudsViewModel: ObservableObject {
             // failure counter is 0 so we start at 1s again, which is what we want.
             let shift = min(consecutiveFailures, 4)
             let backoffNs = min(
-                UInt64(1_000_000_000) << UInt64(shift),
-                UInt64(10_000_000_000)
+                UInt64(3_000_000_000) << UInt64(shift),
+                UInt64(15_000_000_000)
             )
             let backoffMs = backoffNs / 1_000_000
             log.info("session: backing off \(backoffMs)ms")

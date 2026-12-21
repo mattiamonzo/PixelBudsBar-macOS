@@ -15,11 +15,11 @@ enum BudsAsset {
         #endif
 
         for bundle in candidates {
-            if let img = bundle.image(forResource: NSImage.Name(baseName)) {
-                return img
-            }
             if let url = bundle.url(forResource: baseName, withExtension: "png"),
                let img = NSImage(contentsOf: url) {
+                return img
+            }
+            if let img = bundle.image(forResource: NSImage.Name(baseName)) {
                 return img
             }
         }
