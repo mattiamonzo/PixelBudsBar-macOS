@@ -1,4 +1,5 @@
 import SwiftUI
+import OSLog
 import KeyboardShortcuts
 
 import MaestroIOBluetooth
@@ -78,6 +79,7 @@ struct SettingsView: View {
     @AppStorage("namingStyle") private var namingStyle = "google"
 
     @State private var needsRestart = false
+    @State private var exportStatus: String? = nil
     @State private var language: String = SettingsView.currentLanguageCode()
     @State private var selectedTab: SettingsTab? = .general
 
@@ -115,8 +117,9 @@ struct SettingsView: View {
         case "dark":  appearance = NSAppearance(named: .darkAqua)
         default:      appearance = nil
         }
-        NSApp.appearance = appearance
         for window in NSApp.windows {
+            let className = NSStringFromClass(type(of: window))
+            if className.contains("StatusBarWindow") { continue }
             window.appearance = appearance
         }
     }
@@ -379,57 +382,23 @@ struct SettingsView: View {
         }
     }
 
-    private func exportLogs() {
-        let panel = NSSavePanel()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd_HH-mm-ss"
-        panel.nameFieldStringValue = "PixelBudsBar-log-\(formatter.string(from: Date())).txt"
-        panel.allowedContentTypes = [.plainText]
-        panel.canCreateDirectories = true
-
-        let header = diagnosticsText()
-        let activeError: String? = {
-            if let err = loginItem.lastError, !err.isEmpty { return err }
-            if case .error(let msg) = model.connectionState { return msg }
-            return nil
-        }()
-
-        NSApp.activate(ignoringOtherApps: true)
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            DispatchQueue.global(qos: .userInitiated).async {
-                let systemLog = Self.fetchSystemLogs()
-                var sections: [String] = [header]
-                if let activeError {
-                    sections.append("=== Active Error ===\n\(activeError)")
-                }
-                sections.append("=== System Log (last 10m, process == PixelBudsBar) ===\n\(systemLog)")
-                let body = sections.joined(separator: "\n\n") + "\n"
-                try? body.write(to: url, atomically: true, encoding: .utf8)
-            }
-        }
-    }
-
     private static func fetchSystemLogs() -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-        process.arguments = [
-            "show",
-            "--last", "10m",
-            "--style", "compact",
-            "--predicate", "process == \"PixelBudsBar\""
-        ]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
         do {
-            try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return text.isEmpty ? "(no log entries found in the last 10 minutes)" : text
+            let store = try OSLogStore(scope: .currentProcessIdentifier)
+            let since = Date().addingTimeInterval(-600)
+            let position = store.position(date: since)
+            let entries = try store.getEntries(at: position)
+            let df = ISO8601DateFormatter()
+            var lines: [String] = []
+            for entry in entries {
+                if let log = entry as? OSLogEntryLog {
+                    let ts = df.string(from: log.date)
+                    lines.append("\(ts) [\(log.subsystem):\(log.category)] \(log.composedMessage)")
+                }
+            }
+            return lines.isEmpty ? "(no log entries found in the last 10 minutes)" : lines.joined(separator: "\n")
         } catch {
-            return "(failed to read system log: \(error.localizedDescription))"
+            return "(OSLogStore error: \(error.localizedDescription))"
         }
     }
 
@@ -594,18 +563,43 @@ struct SettingsView: View {
 
             Section("App and diagnostics") {
                 infoRow(String(localized: "Version", comment: "Version row label"), appVersionString, monospaced: true)
-                HStack(spacing: 10) {
-                    Button {
-                        exportLogs()
-                    } label: {
-                        Label(String(localized: "Export logs…"), systemImage: "square.and.arrow.up")
+                Button {
+                    let header = diagnosticsText()
+                    let activeError: String? = {
+                        if let err = loginItem.lastError, !err.isEmpty { return err }
+                        if case .error(let msg) = model.connectionState { return msg }
+                        return nil
+                    }()
+                    withAnimation {
+                        exportStatus = String(localized: "Diagnostics copied to clipboard.")
                     }
-                    Button {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(diagnosticsText(), forType: .string)
-                    } label: {
-                        Label(String(localized: "Copy diagnostics"), systemImage: "doc.on.doc")
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let systemLog = Self.fetchSystemLogs()
+                        var sections: [String] = [header]
+                        if let activeError {
+                            sections.append("=== Active Error ===\n\(activeError)")
+                        }
+                        sections.append("=== Process Log (last 10m, OSLogStore) ===\n\(systemLog)")
+                        let body = sections.joined(separator: "\n\n") + "\n"
+                        DispatchQueue.main.async {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(body, forType: .string)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                                if exportStatus == String(localized: "Diagnostics copied to clipboard.") {
+                                    withAnimation { exportStatus = nil }
+                                }
+                            }
+                        }
                     }
+                } label: {
+                    Label(String(localized: "Copy diagnostics to clipboard"), systemImage: "doc.on.doc")
+                }
+                .buttonStyle(.bordered)
+                if let exportStatus {
+                    Text(exportStatus)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
             }
         }

@@ -143,6 +143,7 @@ observeBluetoothReconnects()
 
     private func configureStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.appearance = nil
         guard let button = statusItem.button else { return }
         button.action = #selector(handleStatusItemClick(_:))
         button.target = self
