@@ -490,30 +490,6 @@ struct SettingsView: View {
     /// strip at the top of other tabs is hidden.
     private var aboutTab: some View {
         Form {
-            Section("Connection") {
-                switch model.connectionState {
-                case .idle, .notConnected:
-                    Label("Not connected", systemImage: "circle.dotted")
-                        .foregroundStyle(.secondary)
-                case .connecting:
-                    HStack(spacing: 6) {
-                        ProgressView().controlSize(.small)
-                        Text("Connecting…", comment: "Connection state").foregroundStyle(.secondary)
-                    }
-                case .connected:
-                    HStack(spacing: 6) {
-                        Circle().fill(.green).frame(width: 6, height: 6)
-                        Text(model.snapshot?.deviceName ?? String(localized: "Pixel Buds"))
-                    }
-                case .error(let message):
-                    Label(message, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.orange)
-                }
-                if model.showsLiveData, let codec = model.snapshot?.activeCodec {
-                    infoRow(String(localized: "Audio codec", comment: "Info row label"), codec)
-                }
-            }
-
             if let info = model.snapshot?.deviceInfo {
                 Section("Firmware") {
                     infoRow(String(localized: "Left", comment: "Firmware side label"),  info.firmwareLeft)
@@ -530,7 +506,18 @@ struct SettingsView: View {
                     }
                 }
             } else {
-                Section("Firmware") { placeholder(String(localized: "Loading device info…", comment: "Loading placeholder")) }
+                Section("Firmware") {
+                    infoRow(String(localized: "Left", comment: "Firmware side label"), "—")
+                    infoRow(String(localized: "Right", comment: "Firmware side label"), "—")
+                    infoRow(String(localized: "Case", comment: "Case firmware label"), "—")
+                }
+                .disabled(true)
+                Section("Serials") {
+                    infoRow(String(localized: "Left", comment: "Serial side label"), "—", monospaced: true)
+                    infoRow(String(localized: "Right", comment: "Serial side label"), "—", monospaced: true)
+                    infoRow(String(localized: "Case", comment: "Case serial label"), "—", monospaced: true)
+                }
+                .disabled(true)
             }
 
             Section("Shortcuts") {
@@ -956,44 +943,40 @@ private struct BalanceSection: View {
 
     var body: some View {
         Section("Balance") {
-            if let raw = model.snapshot?.volumeAsymmetry {
-                let displayed = inProgress ?? Self.userValue(fromRaw: raw)
-                HStack(spacing: 8) {
-                    Text("L").foregroundStyle(.secondary)
-                    Slider(
-                        value: Binding(
-                            get: { Double(displayed) },
-                            set: { inProgress = Int($0.rounded()) }
-                        ),
-                        in: -100...100,
-                        onEditingChanged: { editing in
-                            guard !editing, let v = inProgress else { return }
-                            model.setVolumeAsymmetry(Self.raw(fromUserValue: min(max(v, -100), 99)))
-                            inProgress = nil
-                        }
-                    )
-                    .labelsHidden()
-                    Text("R").foregroundStyle(.secondary)
-                }
-                Text(Self.label(for: displayed))
+            let hasBalance = model.snapshot?.volumeAsymmetry != nil
+            let raw = model.snapshot?.volumeAsymmetry ?? 0
+            let displayed = inProgress ?? Self.userValue(fromRaw: raw)
+            HStack(spacing: 8) {
+                Text("L").foregroundStyle(.secondary)
+                Slider(
+                    value: Binding(
+                        get: { Double(displayed) },
+                        set: { inProgress = Int($0.rounded()) }
+                    ),
+                    in: -100...100,
+                    onEditingChanged: { editing in
+                        guard !editing, let v = inProgress else { return }
+                        model.setVolumeAsymmetry(Self.raw(fromUserValue: min(max(v, -100), 99)))
+                        inProgress = nil
+                    }
+                )
+                .labelsHidden()
+                Text("R").foregroundStyle(.secondary)
+            }
+            Text(hasBalance ? Self.label(for: displayed) : "—")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+            HStack {
+                Text("Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know.", comment: "Balance caption")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                HStack {
-                    Text("Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know.", comment: "Balance caption")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(String(localized: "Center", comment: "Balance reset button")) {
-                        inProgress = nil
-                        model.setVolumeAsymmetry(0)
-                    }
+                Spacer()
+                Button(String(localized: "Center", comment: "Balance reset button")) {
+                    inProgress = nil
+                    model.setVolumeAsymmetry(0)
                 }
-            } else {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Loading balance…", comment: "Loading placeholder").foregroundStyle(.secondary)
-                }
+                .disabled(!hasBalance)
             }
         }
         .disabled(model.connectionState != .connected)

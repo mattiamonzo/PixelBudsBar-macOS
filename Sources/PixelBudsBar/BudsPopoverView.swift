@@ -23,6 +23,19 @@ struct BudsPopoverView: View {
         }
     }
 
+    private var isErrorState: Bool {
+        if case .error = model.connectionState { return true }
+        return false
+    }
+
+    private var targetWidth: CGFloat {
+        (model.snapshot != nil || isErrorState) ? (contentWidth + outerPadding * 2) : 228
+    }
+
+    private var layoutSignature: String {
+        "\(model.snapshot != nil)-\(model.showsLiveData)-\(model.snapshot?.bothInCase ?? true)-\(model.lastWriteError != nil)-\(isErrorState)"
+    }
+
     private let contentWidth: CGFloat = 312
     private let outerPadding: CGFloat = 14
 
@@ -41,8 +54,6 @@ struct BudsPopoverView: View {
                 }
             } else if case .error(let message) = model.connectionState {
                 errorView(message)
-            } else {
-                connectingPlaceholder
             }
 
             if let writeError = model.lastWriteError {
@@ -50,7 +61,11 @@ struct BudsPopoverView: View {
             }
         }
         .padding(outerPadding)
-        .frame(width: contentWidth + outerPadding * 2)
+        .frame(width: targetWidth)
+        .animation(
+            .interactiveSpring(response: 0.44, dampingFraction: 0.76, blendDuration: 0.18),
+            value: layoutSignature
+        )
         .environment(\.colorScheme, colorScheme)
         .modifier(LiquidGlassModifier())
         .onAppear { Task { @MainActor in model.acquireConnection() } }
@@ -127,7 +142,7 @@ struct BudsPopoverView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(model.snapshot?.deviceName ?? "Pixel Buds")
+                Text(model.snapshot?.deviceName ?? "PixelBudsBar")
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -140,8 +155,8 @@ struct BudsPopoverView: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 8) {
-                if showConversationDetectionButton {
-                    let isConnected = model.showsLiveData || model.connectionState == .connected
+                let isConnected = model.showsLiveData || model.connectionState == .connected
+                if showConversationDetectionButton && isConnected {
                     let convOn = model.snapshot?.conversationDetection ?? false
                     headerCircleButton(
                         systemName: "person.wave.2",

@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import Combine
 import IOBluetooth
 import MaestroIOBluetooth
@@ -37,6 +38,7 @@ private var statusItem: NSStatusItem!
     private var contextPanel: NSPanel?
     private var clickOutsideMonitor: Any?
     private var lastCloseTime: Date = .distantPast
+    private var isAdjustingPanelFrame = false
     private var cancellables: Set<AnyCancellable> = []
 
     /// Retains the IOBluetooth baseband-connect subscription. When the buds
@@ -372,28 +374,33 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
     private func showPopover() {
         guard let button = statusItem?.button,
-              let btnWindow = button.window,
+              button.window != nil,
               let p = panel else { return }
 
         p.appearance = panelAppearance()
-        // Aggiorna la dimensione al contenuto SwiftUI corrente
         if let vc = p.contentViewController {
+            vc.view.layoutSubtreeIfNeeded()
             let size = vc.view.fittingSize
-            p.setContentSize(size)
+            if size.width > 0, size.height > 0 {
+                p.setContentSize(size)
+            }
         }
 
-        let rectOnScreen = btnWindow.convertToScreen(button.convert(button.bounds, to: nil))
-        var x = rectOnScreen.midX - p.frame.width / 2
-        var y = rectOnScreen.minY - p.frame.height - 6
-        if let screen = btnWindow.screen ?? NSScreen.main {
-            let vf = screen.visibleFrame
-            let margin: CGFloat = 8
-            x = max(vf.minX + margin, min(x, vf.maxX - p.frame.width - margin))
-            y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
-        }
-        p.setFrameOrigin(NSPoint(x: x, y: y))
+        repositionPanel(animated: false)
         p.makeKeyAndOrderFront(nil)
+        repositionPanel(animated: false)
         refreshStatusItem()
+
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResizeNotification, object: p)
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didResizeNotification,
+            object: p,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.repositionPanel(animated: false)
+            }
+        }
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -403,9 +410,39 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         }
     }
 
+    private func repositionPanel(animated: Bool = false) {
+        guard let button = statusItem?.button,
+              let btnWindow = button.window,
+              let p = panel else { return }
+
+        let rectOnScreen = btnWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        var x = rectOnScreen.midX - p.frame.width / 2
+        var y = rectOnScreen.minY - p.frame.height
+        if let screen = btnWindow.screen ?? NSScreen.main {
+            let vf = screen.visibleFrame
+            let margin: CGFloat = 8
+            x = max(vf.minX + margin, min(x, vf.maxX - p.frame.width - margin))
+            y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height))
+        }
+        guard !isAdjustingPanelFrame else { return }
+        let target = NSPoint(x: x, y: y)
+        guard p.frame.origin != target else { return }
+        isAdjustingPanelFrame = true
+        defer { isAdjustingPanelFrame = false }
+
+        _ = animated
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.allowsImplicitAnimation = false
+            p.setFrameOrigin(target)
+        }
+    }
+
     private func closePanel() {
         guard panel?.isVisible == true else { return }
         lastCloseTime = Date()
+        if let p = panel {
+            NotificationCenter.default.removeObserver(self, name: NSWindow.didResizeNotification, object: p)
+        }
         panel?.orderOut(nil)
         refreshStatusItem()
         if NSApp.activationPolicy() == .accessory {
