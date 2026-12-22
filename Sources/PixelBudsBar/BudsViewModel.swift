@@ -411,7 +411,7 @@ final class BudsViewModel: ObservableObject {
                 break
             }
         }
-        return String(localized: "Could not set \(label): \(String(describing: error))")
+        return String(localized: "Couldn't update this setting on the buds. Try again in a moment.")
     }
 
     func setConversationDetection(_ enabled: Bool) {
@@ -618,7 +618,7 @@ final class BudsViewModel: ObservableObject {
                 Task { await conn?.close() }
                 return
             }
-            lastWriteError = String(localized: "Couldn't update launch at login. Check System Settings > General > Login Items.")
+            lastWriteError = String(localized: "Couldn't update this setting on the buds. Try again in a moment.")
             return
         }
         // Server reply received → link is fine, reset the transport counter.

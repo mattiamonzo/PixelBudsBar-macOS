@@ -182,3 +182,4 @@
 "System" = "システム";
 "The Mac's Bluetooth channel to the buds is stuck" = "MacからイヤホンへのBluetoothチャネルが停止しています";
 "Toggle conversation detection" = "会話検出を切り替え";
+"Couldn't update this setting on the buds. Try again in a moment." = "イヤホンでこの設定を更新できませんでした。しばらくしてから再試行してください。";

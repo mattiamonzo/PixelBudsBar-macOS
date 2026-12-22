@@ -26,9 +26,9 @@ final class BudsConnection {
                 if let rf = e as? RFCOMMOpenError, case .noServiceRecord = rf {
                     return String(localized: "Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now.")
                 }
-                return String(localized: "RFCOMM channel could not be opened — \(String(describing: e)). Another app (e.g. mypixelbuds.google.com in Chrome) may be holding the channel.")
-            case .channelResolution(let e):
-                return String(localized: "Maestro channel resolution failed: \(String(describing: e))")
+                return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
+            case .channelResolution:
+                return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
             case .timeout:
                 return String(localized: "Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open.")
             }

@@ -533,7 +533,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     /// Builds and displays the right-click NSMenu next to the status item.
     /// Built fresh each time it's shown.
     private func showContextMenu() {
-        guard let button = statusItem?.button, let btnWindow = button.window else { return }
+        guard let button = statusItem?.button, button.window != nil else { return }
         closePanel()
 
         if contextPanel == nil {
