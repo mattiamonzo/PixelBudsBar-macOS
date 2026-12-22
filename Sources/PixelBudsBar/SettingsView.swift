@@ -147,6 +147,17 @@ struct SettingsView: View {
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
     @AppStorage("monochromeStyle") private var monochromeStyle = false
 
+    private func friendlyError(_ raw: String) -> String {
+        let low = raw.lowercased()
+        if low.contains("errordomain=") || low.contains("userinfo=") || low.contains("smappserviceerrordomain") || low.contains("operation not permitted") {
+            return String(localized: "macOS blocked this action. Move PixelBudsBar to Applications or check System Settings.")
+        }
+        if low.contains("rfcomm") || low.contains("iobluetooth") || low.contains("socket") || low.contains("timeout") {
+            return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
+        }
+        return raw
+    }
+
     private var generalTab: some View {
         Form {
             aboutHeaderSection
@@ -170,7 +181,7 @@ struct SettingsView: View {
                     }
                 }
                 if let err = loginItem.lastError {
-                    Text(err).font(.caption).foregroundStyle(.orange)
+                    Text(friendlyError(err)).font(.caption).foregroundStyle(.orange)
                 }
                 
                 Toggle(isOn: $autoOpenOnLaunch) {
@@ -212,10 +223,13 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
             Section("Menu bar") {
-                Toggle(isOn: $monochromeStyle) {
+                Toggle(isOn: Binding(
+                    get: { !monochromeStyle },
+                    set: { monochromeStyle = !$0 }
+                )) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "Monochrome style"))
-                        Text(String(localized: "Hides the colored ANC dot in the menu bar and uses a single accent color in the popover."))
+                        Text(String(localized: "Show mode dot in menu bar"))
+                        Text(String(localized: "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

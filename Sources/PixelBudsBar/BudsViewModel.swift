@@ -610,7 +610,7 @@ final class BudsViewModel: ObservableObject {
             log.error("write '\(label, privacy: .public)' transport error #\(self.consecutiveTransportErrors): \(error, privacy: .public)")
             if consecutiveTransportErrors >= Self.forceReconnectAfterTransportErrors {
                 log.error("persistent transport errors — forcing reconnect")
-                lastWriteError = "Lost contact with the buds. Reconnecting…"
+                lastWriteError = String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
                 clearWriteErrorOnReconnect = true
                 connectionState = .connecting
                 consecutiveTransportErrors = 0
@@ -618,7 +618,7 @@ final class BudsViewModel: ObservableObject {
                 Task { await conn?.close() }
                 return
             }
-            lastWriteError = "Couldn't update \(label) — the buds didn't respond. Try again in a moment."
+            lastWriteError = String(localized: "Couldn't update launch at login. Check System Settings > General > Login Items.")
             return
         }
         // Server reply received → link is fine, reset the transport counter.
@@ -734,7 +734,7 @@ final class BudsViewModel: ObservableObject {
                 }
                 log.error("session: failed before snapshot (attempt \(consecutiveFailures)) — \(err.map { String(describing: $0) } ?? "unknown", privacy: .public)")
                 if consecutiveFailures >= maxFailuresBeforeGivingUp {
-                    let message = lastError.map { String(describing: $0) }
+                    let message = lastError.map { Self.friendlyWriteError(label: "connection", error: $0) }
                         ?? "Could not connect after \(maxFailuresBeforeGivingUp) attempts"
                     if backgroundMonitoringEnabled {
                         // Surface the error so the UI doesn't show "Connecting…"

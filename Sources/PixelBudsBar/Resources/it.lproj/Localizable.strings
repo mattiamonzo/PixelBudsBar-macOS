@@ -178,3 +178,25 @@
 "Appearance and popover" = "Aspetto e popover";
 "Battery and notifications" = "Batteria e notifiche";
 "App and diagnostics" = "Applicazione e diagnostica";
+
+"Show mode dot in menu bar" = "Mostra pallino modalità nella barra dei menu";
+"Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover." = "Mostra il pallino colorato della modalità ANC nell'icona della barra dei menu. Disattiva per usare un solo colore nel popover.";
+"macOS blocked launch at login. Move PixelBudsBar to Applications or enable it in System Settings > General > Login Items." = "macOS ha bloccato l'avvio automatico. Sposta PixelBudsBar in Applicazioni o attivalo in Impostazioni di Sistema > Generali > Elementi login.";
+"Couldn't update launch at login. Check System Settings > General > Login Items." = "Impossibile aggiornare l'avvio automatico. Controlla Impostazioni di Sistema > Generali > Elementi login.";
+"macOS blocked this action. Move PixelBudsBar to Applications or check System Settings." = "macOS ha bloccato questa operazione. Sposta PixelBudsBar in Applicazioni o controlla Impostazioni di Sistema.";
+"Bluetooth connection issue. Turn Bluetooth off and on, then try again." = "Problema di connessione Bluetooth. Spegni e riaccendi il Bluetooth, poi riprova.";
+
+"Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds." = "L'audio funziona, ma batteria e impostazioni non si aggiornano. Reimpostare il collegamento risolve; l'audio si interrompe per pochi secondi.";
+"Clear shortcut" = "Rimuovi scorciatoia";
+"Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now." = "Impossibile raggiungere i controlli degli auricolari: potrebbero essere collegati a un altro dispositivo (es. il telefono). Dovrebbero tornare da soli; usa Riconnetti per riprovare subito.";
+"Custom" = "Personalizzato";
+"Cycle ANC mode" = "Alterna modalità ANC";
+"Dismiss" = "Chiudi";
+"L" = "S";
+"Not connected to this Mac" = "Non connesso a questo Mac";
+"Pixel Buds aren't connected to this Mac" = "I Pixel Buds non sono connessi a questo Mac";
+"Press shortcut…" = "Premi scorciatoia…";
+"R" = "D";
+"Record Shortcut" = "Registra scorciatoia";
+"Reset Bluetooth link" = "Reimposta collegamento Bluetooth";
+"Toggle conversation detection" = "Attiva/disattiva rilevamento conversazioni";

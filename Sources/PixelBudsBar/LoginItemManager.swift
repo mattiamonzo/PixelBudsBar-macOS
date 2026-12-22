@@ -56,7 +56,12 @@ final class LoginItemManager: ObservableObject {
                 try service.unregister()
             }
         } catch {
-            lastError = String(describing: error)
+            let desc = String(describing: error).lowercased()
+            if desc.contains("operation not permitted") || desc.contains("smappserviceerrordomain") {
+                lastError = String(localized: "macOS blocked launch at login. Move PixelBudsBar to Applications or enable it in System Settings > General > Login Items.")
+            } else {
+                lastError = String(localized: "Couldn't update launch at login. Check System Settings > General > Login Items.")
+            }
         }
         refresh()
     }

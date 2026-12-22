@@ -578,21 +578,41 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         guard let p = contextPanel else { return }
         p.appearance = panelAppearance()
         if let vc = p.contentViewController {
-            p.setContentSize(vc.view.fittingSize)
+            vc.view.layoutSubtreeIfNeeded()
+        }
+        p.contentView?.layoutSubtreeIfNeeded()
+
+        func applyContextFrame() {
+            guard let btn = statusItem?.button, let bw = btn.window else { return }
+            let fitting = p.contentViewController?.view.fittingSize ?? p.contentView?.fittingSize ?? p.frame.size
+            let w = round(fitting.width > 1 ? fitting.width : p.frame.width)
+            let h = round(fitting.height > 1 ? fitting.height : p.frame.height)
+
+            let rectOnScreen = bw.convertToScreen(btn.convert(btn.bounds, to: nil))
+            let gap: CGFloat = 0
+            var x = round(rectOnScreen.midX - w / 2)
+            var y = round(rectOnScreen.minY - h - gap)
+
+            if let screen = bw.screen ?? NSScreen.main {
+                let vf = screen.visibleFrame
+                let margin: CGFloat = 8
+                x = max(vf.minX + margin, min(x, vf.maxX - w - margin))
+                y = min(y, vf.maxY - h)
+                y = max(vf.minY + margin, y)
+            }
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            p.setFrame(NSRect(x: x, y: y, width: w, height: h), display: true, animate: false)
+            CATransaction.commit()
         }
 
-        let rectOnScreen = btnWindow.convertToScreen(button.convert(button.bounds, to: nil))
-        var x = rectOnScreen.midX - p.frame.width / 2
-        var y = rectOnScreen.minY - p.frame.height - 6
-        if let screen = btnWindow.screen ?? NSScreen.main {
-            let vf = screen.visibleFrame
-            let margin: CGFloat = 8
-            x = max(vf.minX + margin, min(x, vf.maxX - p.frame.width - margin))
-            y = max(vf.minY + margin, min(y, vf.maxY - p.frame.height - margin))
-        }
-        p.setFrameOrigin(NSPoint(x: x, y: y))
-        NSApp.activate(ignoringOtherApps: true)
+        applyContextFrame()
         p.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.async { [weak p] in
+            guard let p, p.isVisible else { return }
+            applyContextFrame()
+        }
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)

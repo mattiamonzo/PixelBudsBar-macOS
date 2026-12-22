@@ -182,3 +182,25 @@
 "Overrides the system language. The app will relaunch to apply." = "Overrides the system language. The app will relaunch to apply.";
 "System" = "System";
 "The Mac's Bluetooth channel to the buds is stuck" = "The Mac's Bluetooth channel to the buds is stuck";
+
+"Show mode dot in menu bar" = "Show mode dot in menu bar";
+"Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover." = "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover.";
+"macOS blocked launch at login. Move PixelBudsBar to Applications or enable it in System Settings > General > Login Items." = "macOS blocked launch at login. Move PixelBudsBar to Applications or enable it in System Settings > General > Login Items.";
+"Couldn't update launch at login. Check System Settings > General > Login Items." = "Couldn't update launch at login. Check System Settings > General > Login Items.";
+"macOS blocked this action. Move PixelBudsBar to Applications or check System Settings." = "macOS blocked this action. Move PixelBudsBar to Applications or check System Settings.";
+"Bluetooth connection issue. Turn Bluetooth off and on, then try again." = "Bluetooth connection issue. Turn Bluetooth off and on, then try again.";
+
+"Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds." = "Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds.";
+"Clear shortcut" = "Clear shortcut";
+"Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now." = "Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now.";
+"Custom" = "Custom";
+"Cycle ANC mode" = "Cycle ANC mode";
+"Dismiss" = "Dismiss";
+"L" = "L";
+"Not connected to this Mac" = "Not connected to this Mac";
+"Pixel Buds aren't connected to this Mac" = "Pixel Buds aren't connected to this Mac";
+"Press shortcut…" = "Press shortcut…";
+"R" = "R";
+"Record Shortcut" = "Record Shortcut";
+"Reset Bluetooth link" = "Reset Bluetooth link";
+"Toggle conversation detection" = "Toggle conversation detection";
