@@ -32,13 +32,13 @@
 "Connect your Pixel Buds to this Mac to see their battery." = "Connetti le Pixel Buds a questo Mac per vedere la batteria.";
 
 // MARK: - BudsPopoverView — battery
-"Left" = "Sinistra";
-"Right" = "Destra";
+"Left" = "Sinistro";
+"Right" = "Destro";
 "in case" = "nella custodia";
 
 // MARK: - BudsPopoverView — ANC / noise control
-"Noise Control" = "Controllo rumore";
-"Off" = "Disattivo";
+"Noise Control" = "Controllo attivo del rumore";
+"Off" = "Off";
 "ANC" = "ANC";
 "Transparency" = "Trasparenza";
 "Adaptive" = "Adattivo";
@@ -86,7 +86,7 @@
 // MARK: - SettingsView — Hold Gesture
 "Left earbud" = "Auricolare sinistro";
 "Right earbud" = "Auricolare destro";
-"Noise control" = "Controllo rumore";
+"Noise control" = "Controllo attivo del rumore";
 "Digital assistant" = "Assistente digitale";
 "Long-press an earbud to trigger this action." = "Tieni premuto un auricolare per eseguire questa azione.";
 "Loading hold gesture…" = "Caricamento gesto…";

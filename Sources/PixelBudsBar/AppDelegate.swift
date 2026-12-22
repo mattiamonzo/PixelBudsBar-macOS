@@ -655,7 +655,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             let controller = NSHostingController(
                 rootView: SettingsView(model: model, loginItem: loginItem, notifier: lowBatteryNotifier)
             )
-            controller.sizingOptions = .preferredContentSize
+            controller.sizingOptions = []
 
             // Build the window explicitly so size + style mask are guaranteed,
             // rather than relying on NSWindow(contentViewController:) defaults.
@@ -663,11 +663,12 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // matching the initial rect avoids a visible reflow on first open.
             let window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 740, height: 780),
-                styleMask: [.titled, .closable, .resizable],
+                styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: false
             )
             window.contentViewController = controller
+            window.setContentSize(NSSize(width: 740, height: 780))
             window.title = String(localized: "Pixel Buds Settings")
             window.isReleasedWhenClosed = false
             window.appearance = settingsAppearance()

@@ -9,6 +9,7 @@ struct BudsPopoverView: View {
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
     @AppStorage("monochromeStyle") private var monochromeStyle = false
     @ObservedObject var model: BudsViewModel
+    @AppStorage("namingStyle") private var namingStyle = "google"
     @Namespace private var ancNamespace
     @StateObject private var spin = SpinBox()
 
@@ -268,7 +269,9 @@ struct BudsPopoverView: View {
             case .connected:
                 HStack(spacing: 4) {
                     Circle().fill(.green).frame(width: 6, height: 6)
-                    Text("Connected", comment: "Connection state label").foregroundStyle(.secondary)
+                    Text((namingStyle == "apple" ? "Connesso" : "Attivo"), comment: "Connection state label")
+                .contentTransition(.opacity)
+                .animation(.easeInOut(duration: 0.2), value: namingStyle).foregroundStyle(.secondary)
                     if let codec = model.snapshot?.activeCodec {
                         Text("· \(codec)")
                             .foregroundStyle(.tertiary)
@@ -419,13 +422,13 @@ struct BudsPopoverView: View {
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
         let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
             var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
-                (.off, "Off", "circle.slash", .gray.opacity(0.75)),
                 (.active, "ANC", "waveform.circle.fill", .blue),
-                (.aware, "Transparency", "ear", .green),
+                (.off, namingStyle == "apple" ? LocalizedStringKey("No") : LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
             ]
             if snap.supportsAdaptiveAnc {
                 list.append((.adaptive, "Adaptive", "sparkles", .purple))
             }
+            list.append((.aware, "Transparency", "ear", .green))
             return list
         }()
 
@@ -433,7 +436,9 @@ struct BudsPopoverView: View {
         let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Noise Control", comment: "ANC section title")
+            Text(namingStyle == "apple" ? "Controllo rumore" : "Controllo attivo del rumore")
+                .contentTransition(.opacity)
+                .animation(.easeInOut(duration: 0.2), value: namingStyle)
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(.primary.opacity(0.85))
                 .padding(.horizontal, 2)

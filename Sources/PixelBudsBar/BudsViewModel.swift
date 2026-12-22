@@ -783,7 +783,19 @@ final class BudsViewModel: ObservableObject {
         // so the buds don't reject parallel requests on freshly-resolved
         // channels (we learned this the hard way during channel resolution).
         let initialAnc = (try? await conn.service.getAncState()) ?? .unknown
-        let initialRuntime = try? await conn.service.currentRuntimeInfo()
+        var initialRuntime = try? await conn.service.currentRuntimeInfo()
+        if initialRuntime == nil {
+            for attempt in 1...3 {
+                if Task.isCancelled { return (false, nil) }
+                log.info("session: runtime info nil, retrying (\(attempt)/3)")
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                initialRuntime = try? await conn.service.currentRuntimeInfo()
+                if initialRuntime != nil { break }
+            }
+        }
+        guard let rt = initialRuntime else {
+            return (false, LiveSessionError.noRuntime)
+        }
         let initialConversation = try? await conn.service.getSpeechDetection()
         let initialMultipoint = try? await conn.service.getMultipointEnabled()
         let initialTouch = try? await conn.service.getGestureEnabled()
@@ -811,10 +823,6 @@ final class BudsViewModel: ObservableObject {
                 serialCase: hw.serialNumber.case
             )
         }()
-
-        guard let rt = initialRuntime else {
-            return (false, LiveSessionError.noRuntime)
-        }
 
         let snap = BudsSnapshot(
             updatedAt: Date(),

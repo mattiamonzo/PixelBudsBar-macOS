@@ -73,6 +73,8 @@ struct SettingsView: View {
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
+    @State private var needsRestart = false
+    @AppStorage("namingStyle") private var namingStyle = "google"
     @State private var language: String = SettingsView.currentLanguageCode()
     @State private var selectedTab: SettingsTab? = .general
 
@@ -201,10 +203,26 @@ struct SettingsView: View {
                 } label: {
                     labeledRow(
                         String(localized: "Language"),
-                        String(localized: "Changes the app language. The app relaunches and reopens Settings.")
+                        "Per rendere attiva la nuova lingua è necessario riavviare l'app."
                     )
                 }
                 .pickerStyle(.menu)
+                if needsRestart {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.clockwise.circle.fill")
+                            .foregroundStyle(.orange)
+                        Text("Riavvio richiesto per applicare le modifiche.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Riavvia ora") {
+                            relaunchPixelBudsBar()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                    }
+                    .padding(.vertical, 2)
+                }
             }
             Section("Appearance and popover") {
                 Picker(String(localized: "Popover theme"), selection: $popoverTheme) {
@@ -212,6 +230,12 @@ struct SettingsView: View {
                     Text(String(localized: "Light")).tag("light")
                     Text(String(localized: "Dark")).tag("dark")
                 }
+                .pickerStyle(.segmented)
+                Picker("Stile nomi controlli", selection: $namingStyle) {
+                    Text("Apple").tag("apple")
+                    Text("Google").tag("google")
+                }
+                .pickerStyle(.segmented)
                 Toggle(isOn: $showConversationDetectionButton) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(String(localized: "Show conversation detection in popover"))
@@ -451,12 +475,12 @@ struct SettingsView: View {
                         Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                         Text("Digital assistant", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAssistantQuery)
                     }
-                    .pickerStyle(.menu)
+                    .pickerStyle(.segmented)
                     Picker(String(localized: "Right earbud"), selection: gestureBinding(side: \.right, current: gc.right.type.value)) {
                         Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                         Text("Digital assistant", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAssistantQuery)
                     }
-                    .pickerStyle(.menu)
+                    .pickerStyle(.segmented)
                     Text("Long-press an earbud to trigger this action.", comment: "Hold gesture caption")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -661,7 +685,7 @@ struct SettingsView: View {
                     UserDefaults.standard.set([newValue], forKey: "AppleLanguages")
                 }
                 UserDefaults.standard.synchronize()
-                relaunchPixelBudsBar()
+                withAnimation { needsRestart = true }
             }
         )
     }
@@ -855,7 +879,9 @@ private struct EqualizerSection: View {
                 onEditingChanged: { editing in
                     guard !editing, let bands = inProgress else { return }
                     model.setEq(bands)
-                    inProgress = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        if inProgress == bands { inProgress = nil }
+                    }
                 }
             )
             Text(String(format: "%+.1f dB", current))
@@ -971,7 +997,9 @@ private struct BalanceSection: View {
                     onEditingChanged: { editing in
                         guard !editing, let v = inProgress else { return }
                         model.setVolumeAsymmetry(Self.raw(fromUserValue: min(max(v, -100), 99)))
-                        inProgress = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            if inProgress == v { inProgress = nil }
+                        }
                     }
                 )
                 .labelsHidden()
