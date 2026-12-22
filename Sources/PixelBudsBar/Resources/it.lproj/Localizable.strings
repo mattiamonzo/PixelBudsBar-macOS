@@ -119,7 +119,7 @@
 "Boost bass automatically at low volume." = "Enfatizza automaticamente i bassi a basso volume.";
 
 // MARK: - SettingsView — Balance
-"Balance" = "Equilibrio";
+"Balance" = "Bilanciamento";
 "Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know." = "Sposta il suono verso un auricolare. Se S/D risultano invertiti su questo firmware, segnalalo.";
 "Center" = "Centra";
 "Loading balance…" = "Caricamento bilanciamento…";
@@ -136,7 +136,7 @@
 
 "Quit Pixel Buds Bar" = "Esci da Pixel Buds Bar";
 
-"Pixel Buds Settings" = "Impostazioni Pixel Buds";
+"Pixel Buds Settings" = "Impostazioni";
 
 "Application" = "Applicazione";
 
@@ -145,10 +145,10 @@
 "System" = "Sistema";
 "Light" = "Chiaro";
 "Dark" = "Scuro";
-"Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Mantiene la connessione con gli auricolari anche a popover chiuso, così batteria, icona e avvisi restano aggiornati. Se lo spegni, la connessione resta aperta solo mentre popover o impostazioni sono aperti.";
-"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifica quando un auricolare o la custodia scende al 15% o meno. Non avvisa per ciò che è in carica. A popover chiuso serve il monitoraggio in background. Il pallino rosso nell'icona resta attivo a prescindere da questa opzione.";
-"Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Mostra accanto all'icona la carica più bassa tra sinistro e destro. Sparisce quando non sei connesso.";
-"Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon." = "All'avvio mostra subito il popover (dopo circa mezzo secondo) con batteria e connessione. Spento: parte in silenzio e resta solo l'icona nella barra dei menu.";
+"Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Mantiene la connessione aperta anche a popover chiuso per aggiornare batteria e avvisi.";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifica quando un auricolare o la custodia scende al 15%. Ignora ciò che è in carica.";
+"Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Mostra accanto all'icona la carica più bassa tra L e R.";
+"Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon." = "Mostra subito il popover all'avvio. Disattiva per partire solo con l'icona in barra menu.";
 "Uses English instead of the system language. The app relaunches and reopens Settings." = "Usa l'inglese al posto della lingua di sistema. L'app si riavvia e riapre le impostazioni.";
 "Low battery notifications" = "Notifiche batteria scarica";
 "Battery percentage in menu bar" = "Percentuale nella barra dei menu";
@@ -162,10 +162,10 @@
 "Copy diagnostics" = "Copia diagnostica";
 "Copied" = "Copiato";
 "Notification threshold" = "Soglia notifica";
-"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Invia una notifica quando un auricolare scende alla soglia selezionata o sotto (custodia al 49%). Gli auricolari in carica vengono ignorati. Richiede il monitoraggio in background quando il popover è chiuso.";
+"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Notifica quando un auricolare scende alla soglia (o la custodia al 49%). Ignora ciò che è in carica.";
 "Include case in menu bar" = "Includi custodia nella barra dei menu";
 "Also considers the case level when calculating the lowest percentage shown." = "Considera anche il livello della custodia nel calcolo della percentuale più bassa mostrata.";
-"Default" = "Predefinita";
+"Default" = "Predefinito";
 "Monochrome style" = "Stile monocromatico";
 "Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Nasconde il pallino ANC colorato nella barra dei menu e usa un unico colore nel popover.";
 "Show conversation detection in popover" = "Rilevamento conversazioni nel popover";
@@ -180,7 +180,7 @@
 "App and diagnostics" = "Applicazione e diagnostica";
 
 "Show mode dot in menu bar" = "Mostra pallino modalità nella barra dei menu";
-"Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover." = "Mostra il pallino colorato della modalità ANC nell'icona della barra dei menu. Disattiva per usare un solo colore nel popover.";
+"Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover." = "Mostra il pallino colorato della modalità ANC nell'icona in barra menu.";
 "macOS blocked launch at login. Move PixelBudsBar to Applications or enable it in System Settings > General > Login Items." = "macOS ha bloccato l'avvio automatico. Sposta PixelBudsBar in Applicazioni o attivalo in Impostazioni di Sistema > Generali > Elementi login.";
 "Couldn't update launch at login. Check System Settings > General > Login Items." = "Impossibile aggiornare l'avvio automatico. Controlla Impostazioni di Sistema > Generali > Elementi login.";
 "macOS blocked this action. Move PixelBudsBar to Applications or check System Settings." = "macOS ha bloccato questa operazione. Sposta PixelBudsBar in Applicazioni o controlla Impostazioni di Sistema.";
@@ -192,12 +192,30 @@
 "Custom" = "Personalizzato";
 "Cycle ANC mode" = "Alterna modalità ANC";
 "Dismiss" = "Chiudi";
-"L" = "S";
+"L" = "L";
 "Not connected to this Mac" = "Non connesso a questo Mac";
 "Pixel Buds aren't connected to this Mac" = "I Pixel Buds non sono connessi a questo Mac";
 "Press shortcut…" = "Premi scorciatoia…";
-"R" = "D";
+"R" = "R";
 "Record Shortcut" = "Registra scorciatoia";
 "Reset Bluetooth link" = "Reimposta collegamento Bluetooth";
 "Toggle conversation detection" = "Attiva/disattiva rilevamento conversazioni";
 "Couldn't update this setting on the buds. Try again in a moment." = "Impossibile aggiornare questa impostazione sugli auricolari. Riprova tra un attimo.";
+
+// Added translations
+"Control naming style" = "Stile nomi controlli";
+"Restart now" = "Riavvia ora";
+"Restart required to apply changes." = "Riavvio richiesto per applicare le modifiche.";
+"Restart the app to apply the new language." = "Per rendere attiva la nuova lingua è necessario riavviare l'app.";
+"Hold Gesture" = "Pressione prolungata";
+"Noise Control Cycle" = "Ciclo controllo rumore";
+
+// EQ presets
+"Bass Boost" = "Enfatizza bassi";
+"Vocal Boost" = "Enfatizza voci";
+"Treble Boost" = "Enfatizza alti";
+"Bass Reduce" = "Riduci bassi";
+"Adjusts the audio balance between the left and right earbuds." = "Regola il bilanciamento dell'audio tra l'auricolare sinistro e destro.";
+"Saved directly to your earbuds firmware." = "Salvato direttamente nel firmware degli auricolari.";
+"Appearance" = "Aspetto";
+"Theme" = "Tema";

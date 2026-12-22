@@ -162,17 +162,17 @@
 "Export logs…" = "Exporter les journaux…";
 "Include case in menu bar" = "Inclure le boîtier dans la barre des menus";
 "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Maintient la connexion même popover fermé pour garder batterie, icône et alertes à jour. Désactivé : uniquement quand le popover ou les réglages sont ouverts.";
-"L" = "G";
+"L" = "L";
 "Light" = "Clair";
 "Not connected to this Mac" = "Non connecté à ce Mac";
 "Notification threshold" = "Seuil de notification";
 "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Avertit quand un écouteur atteint ou passe sous le seuil (boîtier à 49 %). Ignore ce qui charge. Nécessite la surveillance en arrière-plan.";
-"Pixel Buds Settings" = "Réglages Pixel Buds";
+"Pixel Buds Settings" = "Réglages";
 "Pixel Buds aren't connected to this Mac" = "Les Pixel Buds ne sont pas connectés à ce Mac";
 "Popover theme" = "Thème du popover";
 "Press shortcut…" = "Appuyez sur un raccourci…";
 "Quit Pixel Buds Bar" = "Quitter Pixel Buds Bar";
-"R" = "D";
+"R" = "R";
 "Record Shortcut" = "Enregistrer un raccourci";
 "Reset Bluetooth link" = "Réinitialiser la liaison Bluetooth";
 "Settings…" = "Réglages…";
@@ -183,3 +183,37 @@
 "The Mac's Bluetooth channel to the buds is stuck" = "Le canal Bluetooth du Mac vers les écouteurs est bloqué";
 "Toggle conversation detection" = "Activer/désactiver la détection de conversation";
 "Couldn't update this setting on the buds. Try again in a moment." = "Impossible de mettre à jour ce réglage sur les écouteurs. Réessayez dans un instant.";
+
+// Added translations
+"%lld%% remaining — consider charging soon." = "%lld%% restants — pensez à recharger.";
+"App and diagnostics" = "App et diagnostic";
+"Appearance and popover" = "Apparence et popover";
+"Application" = "Application";
+"Battery and notifications" = "Batterie et notifications";
+"Connect your Pixel Buds to this Mac to see their battery." = "Connectez vos Pixel Buds à ce Mac pour voir leur batterie.";
+"Default" = "Par défaut";
+"Diagnostics" = "Diagnostic";
+"Force English language" = "Forcer l'anglais";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Masque le point ANC coloré dans la barre des menus et utilise une seule couleur d'accentuation.";
+"Monochrome style" = "Style monochrome";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Avertit quand un écouteur ou le boîtier descend à 15 % ou moins. Ignore ce qui charge.";
+"Overrides the system language. The app will relaunch to apply." = "Remplace la langue du système. Redémarrage requis.";
+"Saves diagnostic information to a text file." = "Enregistre les informations de diagnostic dans un fichier texte.";
+"Startup and behavior" = "Démarrage et comportement";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "Utilise l'anglais au lieu de la langue du système. Redémarrage requis.";
+"Control naming style" = "Style de nommage des contrôles";
+"Restart now" = "Redémarrer maintenant";
+"Restart required to apply changes." = "Redémarrage requis pour appliquer les modifications.";
+"Restart the app to apply the new language." = "Redémarrez l'app pour appliquer la nouvelle langue.";
+
+// EQ & Settings headers
+"Hold Gesture" = "Appui prolongé";
+"Noise Control Cycle" = "Cycle de contrôle du bruit";
+"Bass Boost" = "Amplification des basses";
+"Vocal Boost" = "Amplification des voix";
+"Treble Boost" = "Amplification des aigus";
+"Bass Reduce" = "Réduction des basses";
+"Adjusts the audio balance between the left and right earbuds." = "Règle la balance audio entre l'écouteur gauche et droit.";
+"Saved directly to your earbuds firmware." = "Enregistré directement dans le firmware des écouteurs.";
+"Appearance" = "Apparence";
+"Theme" = "Thème";

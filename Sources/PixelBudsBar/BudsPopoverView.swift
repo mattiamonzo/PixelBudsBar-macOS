@@ -115,7 +115,7 @@ struct BudsPopoverView: View {
             Spacer(minLength: 0)
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary.opacity(0.5)))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary.opacity(0.5)))
     }
 
     private func writeErrorBanner(_ message: String) -> some View {
@@ -137,7 +137,7 @@ struct BudsPopoverView: View {
             .buttonStyle(.borderless)
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.orange.opacity(0.1)))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.orange.opacity(0.1)))
     }
 
     private var header: some View {
@@ -271,7 +271,8 @@ struct BudsPopoverView: View {
                     Circle().fill(.green).frame(width: 6, height: 6)
                     Text((namingStyle == "apple" ? "Connesso" : "Attivo"), comment: "Connection state label")
                 .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.2), value: namingStyle).foregroundStyle(.secondary)
+                .animation(.easeInOut(duration: 0.2), value: namingStyle)
+                .foregroundStyle(.secondary)
                     if let codec = model.snapshot?.activeCodec {
                         Text("· \(codec)")
                             .foregroundStyle(.tertiary)
@@ -439,7 +440,7 @@ struct BudsPopoverView: View {
             Text(namingStyle == "apple" ? "Controllo rumore" : "Controllo attivo del rumore")
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: namingStyle)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.primary.opacity(0.85))
                 .padding(.horizontal, 2)
 
@@ -482,7 +483,7 @@ struct BudsPopoverView: View {
                                     .font(.system(size: 14, weight: .medium))
                                     .frame(height: 18)
                                 Text(label)
-                                    .font(.system(size: 9.5, weight: .medium))
+                                    .font(.system(size: 10, weight: .medium))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
                             }
@@ -497,7 +498,7 @@ struct BudsPopoverView: View {
                     }
                 }
             }
-            .animation(.interactiveSpring(response: 0.34, dampingFraction: 0.68, blendDuration: 0.15), value: snap.anc)
+            .animation(.spring(response: 0.28, dampingFraction: 0.86), value: snap.anc)
             .padding(4)
             .frame(maxWidth: .infinity)
             .background(
@@ -586,7 +587,7 @@ private struct BatteryRow: View {
                 .frame(minWidth: 56, maxWidth: .infinity, minHeight: 6, maxHeight: 6)
                 .opacity(isDimmed ? 0.45 : 1)
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: showBoltColumn)
+        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: showBoltColumn)
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
     }
 }

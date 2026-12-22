@@ -137,7 +137,7 @@
 
 "Quit Pixel Buds Bar" = "Quit Pixel Buds Bar";
 
-"Pixel Buds Settings" = "Pixel Buds Settings";
+"Pixel Buds Settings" = "Settings";
 "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.";
 "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option.";
 "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.";
@@ -205,3 +205,21 @@
 "Reset Bluetooth link" = "Reset Bluetooth link";
 "Toggle conversation detection" = "Toggle conversation detection";
 "Couldn't update this setting on the buds. Try again in a moment." = "Couldn't update this setting on the buds. Try again in a moment.";
+
+// Added translations
+"Control naming style" = "Control naming style";
+"Restart now" = "Restart now";
+"Restart required to apply changes." = "Restart required to apply changes.";
+"Restart the app to apply the new language." = "Restart the app to apply the new language.";
+
+// EQ & Settings headers
+"Hold Gesture" = "Hold Gesture";
+"Noise Control Cycle" = "Noise Control Cycle";
+"Bass Boost" = "Bass Boost";
+"Vocal Boost" = "Vocal Boost";
+"Treble Boost" = "Treble Boost";
+"Bass Reduce" = "Bass Reduce";
+"Adjusts the audio balance between the left and right earbuds." = "Adjusts the audio balance between the left and right earbuds.";
+"Saved directly to your earbuds firmware." = "Saved directly to your earbuds firmware.";
+"Appearance" = "Appearance";
+"Theme" = "Theme";

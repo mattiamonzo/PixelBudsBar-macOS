@@ -45,16 +45,16 @@ private enum SettingsTab: String, CaseIterable, Identifiable {
 private struct SidebarIcon: View {
     let symbol: String
     let tint: Color
-
-    private var size: CGFloat { symbol.hasPrefix("battery") ? 11 : 12.5 }
+    var size: CGFloat = 24
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let radius = size * 0.25
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: size * 0.54, weight: .semibold))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.18), radius: 0.5, y: 0.5)
-            .frame(width: 24, height: 24)
+            .frame(width: size, height: size)
             .background(shape.fill(tint.gradient))
             .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.5))
             .shadow(color: .black.opacity(0.22), radius: 1, y: 0.5)
@@ -73,17 +73,16 @@ struct SettingsView: View {
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
-    @State private var needsRestart = false
+    @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
+    @AppStorage("monochromeStyle") private var monochromeStyle = false
     @AppStorage("namingStyle") private var namingStyle = "google"
+
+    @State private var needsRestart = false
     @State private var language: String = SettingsView.currentLanguageCode()
     @State private var selectedTab: SettingsTab? = .general
 
     var body: some View {
         NavigationSplitView {
-            // `id: \.self` is the key bit: it makes the row identity match
-            // the selection binding type (SettingsTab?) so clicks actually
-            // update $selectedTab. Without it the shorthand picks up
-            // Identifiable.ID (String) and clicks compile but never track.
             List(SettingsTab.allCases, id: \.self, selection: $selectedTab) { tab in
                 HStack(spacing: 10) {
                     SidebarIcon(symbol: tab.icon, tint: tab.tint)
@@ -99,19 +98,38 @@ struct SettingsView: View {
             detailContent
         }
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 680, idealWidth: 720, minHeight: 560, idealHeight: 680)
-        .onAppear { Task { @MainActor in loginItem.refresh() } }
+        .frame(minWidth: 680, idealWidth: 740, minHeight: 580, idealHeight: 700)
+        .onAppear {
+            applyWindowAppearance()
+            Task { @MainActor in loginItem.refresh() }
+        }
+        .onChange(of: popoverTheme) { _, _ in
+            applyWindowAppearance()
+        }
+    }
+
+    private func applyWindowAppearance() {
+        let appearance: NSAppearance?
+        switch popoverTheme {
+        case "light": appearance = NSAppearance(named: .aqua)
+        case "dark":  appearance = NSAppearance(named: .darkAqua)
+        default:      appearance = nil
+        }
+        NSApp.appearance = appearance
+        for window in NSApp.windows {
+            window.appearance = appearance
+        }
     }
 
     // MARK: Detail scaffold
 
     @ViewBuilder
     private var detailContent: some View {
+        let activeTab = selectedTab ?? .general
         VStack(spacing: 0) {
-            // Persistent non-scrolling area: connection state (when notable) + banners
-            statusAndBanners
-            // Per-tab scrollable content
-            switch selectedTab ?? .general {
+            pageHeader(for: activeTab)
+            statusAndBanners(for: activeTab)
+            switch activeTab {
             case .general:  generalTab
             case .controls: controlsTab
             case .audio:    audioTab
@@ -120,16 +138,24 @@ struct SettingsView: View {
         }
     }
 
-    /// Shows a non-scrolling Form section at the top of the detail pane when
-    /// there is something worth surfacing: we're not yet connected (so the user
-    /// knows why controls are greyed), there's an active write error, or the
-    /// buds are in the case. While fully connected and error-free the header is
-    /// hidden entirely — letting the tab content breathe.
+    private func pageHeader(for tab: SettingsTab) -> some View {
+        HStack(spacing: 12) {
+            SidebarIcon(symbol: tab.icon, tint: tab.tint, size: 30)
+            Text(tab.localizedLabel)
+                .font(.title.weight(.bold))
+            Spacer()
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 18)
+        .padding(.bottom, 8)
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
     @ViewBuilder
-    private var statusAndBanners: some View {
+    private func statusAndBanners(for tab: SettingsTab) -> some View {
         let showConnection = model.connectionState != .connected
         let showError      = model.lastWriteError != nil
-        let showInCase     = model.snapshot?.bothInCase == true && selectedTab != .general && selectedTab != .about
+        let showInCase     = model.snapshot?.bothInCase == true && tab != .general && tab != .about
 
         if showConnection || showError || showInCase {
             Form {
@@ -146,9 +172,6 @@ struct SettingsView: View {
 
     // MARK: - General tab
 
-    @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
-    @AppStorage("monochromeStyle") private var monochromeStyle = false
-
     private func friendlyError(_ raw: String) -> String {
         let low = raw.lowercased()
         if low.contains("errordomain=") || low.contains("userinfo=") || low.contains("smappserviceerrordomain") || low.contains("operation not permitted") {
@@ -162,7 +185,6 @@ struct SettingsView: View {
 
     private var generalTab: some View {
         Form {
-            aboutHeaderSection
             Section("Startup and behavior") {
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
@@ -185,13 +207,14 @@ struct SettingsView: View {
                 if let err = loginItem.lastError {
                     Text(friendlyError(err)).font(.caption).foregroundStyle(.orange)
                 }
-                
+
                 Toggle(isOn: $autoOpenOnLaunch) {
                     labeledRow(
                         String(localized: "Open popover at launch"),
                         String(localized: "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon.")
                     )
                 }
+
                 Picker(selection: languageBinding) {
                     Text(String(localized: "Follow system")).tag("system")
                     Text(verbatim: "Italiano").tag("it")
@@ -203,19 +226,20 @@ struct SettingsView: View {
                 } label: {
                     labeledRow(
                         String(localized: "Language"),
-                        "Per rendere attiva la nuova lingua è necessario riavviare l'app."
+                        String(localized: "Restart the app to apply the new language.")
                     )
                 }
                 .pickerStyle(.menu)
+
                 if needsRestart {
                     HStack(spacing: 8) {
                         Image(systemName: "arrow.clockwise.circle.fill")
                             .foregroundStyle(.orange)
-                        Text("Riavvio richiesto per applicare le modifiche.")
+                        Text(String(localized: "Restart required to apply changes."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Riavvia ora") {
+                        Button(String(localized: "Restart now")) {
                             relaunchPixelBudsBar()
                         }
                         .buttonStyle(.borderedProminent)
@@ -224,39 +248,38 @@ struct SettingsView: View {
                     .padding(.vertical, 2)
                 }
             }
-            Section("Appearance and popover") {
-                Picker(String(localized: "Popover theme"), selection: $popoverTheme) {
+
+            Section("Appearance") {
+                Picker(String(localized: "Theme"), selection: $popoverTheme) {
                     Text(String(localized: "System")).tag("system")
                     Text(String(localized: "Light")).tag("light")
                     Text(String(localized: "Dark")).tag("dark")
                 }
                 .pickerStyle(.segmented)
-                Picker("Stile nomi controlli", selection: $namingStyle) {
-                    Text("Apple").tag("apple")
-                    Text("Google").tag("google")
+
+                Picker(String(localized: "Control naming style"), selection: $namingStyle) {
+                    Text(verbatim: "Apple").tag("apple")
+                    Text(verbatim: "Google").tag("google")
                 }
                 .pickerStyle(.segmented)
+
                 Toggle(isOn: $showConversationDetectionButton) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "Show conversation detection in popover"))
-                        Text(String(localized: "Displays the quick toggle button in the popover header."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    labeledRow(
+                        String(localized: "Show conversation detection in popover"),
+                        String(localized: "Displays the quick toggle button in the popover header.")
+                    )
                 }
-                .pickerStyle(.segmented)
             }
+
             Section("Menu bar") {
                 Toggle(isOn: Binding(
                     get: { !monochromeStyle },
                     set: { monochromeStyle = !$0 }
                 )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(String(localized: "Show mode dot in menu bar"))
-                        Text(String(localized: "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover."))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    labeledRow(
+                        String(localized: "Show mode dot in menu bar"),
+                        String(localized: "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover.")
+                    )
                 }
                 Toggle(isOn: $showPercentInMenuBar) {
                     labeledRow(
@@ -272,6 +295,7 @@ struct SettingsView: View {
                 }
                 .disabled(!showPercentInMenuBar)
             }
+
             Section("Battery and notifications") {
                 Toggle(isOn: Binding(
                     get: { model.backgroundMonitoringEnabled },
@@ -299,9 +323,14 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
                 .disabled(!notifier.isEnabled)
             }
+
+            Section("Shortcuts") {
+                HotkeyRecorderRow(String(localized: "Cycle ANC mode"), name: .cycleAnc)
+                HotkeyRecorderRow(String(localized: "Toggle conversation detection"), name: .toggleConversationDetection)
+            }
         }
         .formStyle(.grouped)
-            .toggleStyle(.switch)
+        .toggleStyle(.switch)
     }
 
     // MARK: - Sidebar footer
@@ -341,6 +370,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "Pixel Buds Bar")
                         .font(.title3.weight(.semibold))
+                    Text(appVersionString)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 4)
@@ -377,6 +409,7 @@ struct SettingsView: View {
             }
         }
     }
+
     private static func fetchSystemLogs() -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
@@ -400,7 +433,6 @@ struct SettingsView: View {
         }
     }
 
-    /// Testo da incollare in una segnalazione. Niente numeri di serie.
     private func diagnosticsText() -> String {
         let iso = ISO8601DateFormatter()
         var out: [String] = []
@@ -431,7 +463,6 @@ struct SettingsView: View {
         }
         return out.joined(separator: "\n")
     }
-
 
     // MARK: - Controls tab
 
@@ -469,43 +500,47 @@ struct SettingsView: View {
                     onChange: model.setMonoAudio
                 )
             }
-            Section("Hold Gesture") {
+
+            Section {
                 if let gc = model.snapshot?.gestureControl {
                     Picker(String(localized: "Left earbud"), selection: gestureBinding(side: \.left, current: gc.left.type.value)) {
-                        Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                         Text("Digital assistant", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAssistantQuery)
+                        Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                     }
                     .pickerStyle(.segmented)
                     Picker(String(localized: "Right earbud"), selection: gestureBinding(side: \.right, current: gc.right.type.value)) {
-                        Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                         Text("Digital assistant", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAssistantQuery)
+                        Text("Noise control", comment: "Hold gesture option").tag(MaestroPw_RegularActionTarget.actionTargetAncControl)
                     }
                     .pickerStyle(.segmented)
-                    Text("Long-press an earbud to trigger this action.", comment: "Hold gesture caption")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 } else {
                     placeholder(String(localized: "Loading hold gesture…", comment: "Loading placeholder"))
                 }
+            } header: {
+                Text(String(localized: "Hold Gesture"))
+            } footer: {
+                Text("Long-press an earbud to trigger this action.", comment: "Hold gesture caption")
             }
-            Section("Noise Control Cycle") {
+
+            Section {
                 if let loop = model.snapshot?.ancGestureLoop {
                     Toggle(String(localized: "Cancellation", comment: "ANC loop mode"), isOn: ancLoopBinding(\.active, current: loop))
-                    Toggle(String(localized: "Off", comment: "ANC loop mode"), isOn: ancLoopBinding(\.off, current: loop))
-                    Toggle(String(localized: "Transparency", comment: "ANC loop mode"), isOn: ancLoopBinding(\.aware, current: loop))
+                    Toggle(String(localized: (namingStyle == "apple" ? "No" : "Off"), comment: "ANC loop mode"), isOn: ancLoopBinding(\.off, current: loop))
+                    Toggle(String(localized: "Adaptive", comment: "ANC loop mode"), isOn: ancLoopBinding(\.adaptive, current: loop))
                     if model.snapshot?.supportsAdaptiveAnc == true {
-                        Toggle(String(localized: "Adaptive", comment: "ANC loop mode"), isOn: ancLoopBinding(\.adaptive, current: loop))
+                        Toggle(String(localized: "Transparency", comment: "ANC loop mode"), isOn: ancLoopBinding(\.aware, current: loop))
                     }
-                    Text("Modes the long-press cycles through when hold gesture is set to Noise control.", comment: "ANC cycle caption")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 } else {
                     placeholder(String(localized: "Loading ANC cycle…", comment: "Loading placeholder"))
                 }
+            } header: {
+                Text(String(localized: "Noise Control Cycle"))
+            } footer: {
+                Text("Modes the long-press cycles through when hold gesture is set to Noise control.", comment: "ANC cycle caption")
             }
         }
         .formStyle(.grouped)
-            .toggleStyle(.switch)
+        .toggleStyle(.switch)
         .disabled(model.connectionState != .connected)
     }
 
@@ -518,16 +553,15 @@ struct SettingsView: View {
             HearingHealthSection(model: model)
         }
         .formStyle(.grouped)
-            .toggleStyle(.switch)
+        .toggleStyle(.switch)
     }
 
     // MARK: - About tab
 
-    /// Read-only device information. Shows connection state inline so the user
-    /// always has somewhere to check "am I connected?" even when the status
-    /// strip at the top of other tabs is hidden.
     private var aboutTab: some View {
         Form {
+            aboutHeaderSection
+
             if let info = model.snapshot?.deviceInfo {
                 Section("Firmware") {
                     infoRow(String(localized: "Left", comment: "Firmware side label"),  info.firmwareLeft)
@@ -558,11 +592,6 @@ struct SettingsView: View {
                 .disabled(true)
             }
 
-            Section("Shortcuts") {
-                HotkeyRecorderRow(String(localized: "Cycle ANC mode"), name: .cycleAnc)
-                HotkeyRecorderRow(String(localized: "Toggle conversation detection"), name: .toggleConversationDetection)
-            }
-
             Section("App and diagnostics") {
                 infoRow(String(localized: "Version", comment: "Version row label"), appVersionString, monospaced: true)
                 HStack(spacing: 10) {
@@ -579,10 +608,9 @@ struct SettingsView: View {
                     }
                 }
             }
-
         }
         .formStyle(.grouped)
-            .toggleStyle(.switch)
+        .toggleStyle(.switch)
     }
 
     // MARK: - Shared section views
@@ -608,7 +636,6 @@ struct SettingsView: View {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             }
-
         }
     }
 
@@ -663,7 +690,6 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
-
 
     private static let languageCodes = ["it", "en", "de", "es", "fr", "ja"]
 
@@ -769,30 +795,23 @@ struct SettingsView: View {
 
 // MARK: - Equalizer
 
-/// 5-band parametric EQ with a live visual bar chart above the sliders.
-/// `inProgress` captures the in-flight drag state so we fire exactly one RPC
-/// write per gesture (on slider release) instead of one per tick.
 private struct EqualizerSection: View {
     @ObservedObject var model: BudsViewModel
     @State private var inProgress: MaestroPw_EqBands? = nil
 
     var body: some View {
-        Section("Equalizer") {
+        Section {
             presetPicker
             volumeEqToggle
             if let bands = effectiveBands {
-                // Mini bar chart — gives immediate visual feedback as you drag.
                 EqVisual(bands: bands)
                     .listRowSeparator(.hidden)
-                slider(label: String(localized: "Low bass", comment: "EQ band label"),    keyPath: \.lowBass,    current: bands.lowBass)
-                slider(label: String(localized: "Bass", comment: "EQ band label"),        keyPath: \.bass,       current: bands.bass)
-                slider(label: String(localized: "Mid", comment: "EQ band label"),         keyPath: \.mid,        current: bands.mid)
-                slider(label: String(localized: "Treble", comment: "EQ band label"),      keyPath: \.treble,     current: bands.treble)
-                slider(label: String(localized: "Upper treble", comment: "EQ band label"),keyPath: \.upperTreble,current: bands.upperTreble)
+                slider(label: String(localized: "Low bass", comment: "EQ band label"),     keyPath: \.lowBass,     current: bands.lowBass)
+                slider(label: String(localized: "Bass", comment: "EQ band label"),         keyPath: \.bass,        current: bands.bass)
+                slider(label: String(localized: "Mid", comment: "EQ band label"),          keyPath: \.mid,         current: bands.mid)
+                slider(label: String(localized: "Treble", comment: "EQ band label"),       keyPath: \.treble,      current: bands.treble)
+                slider(label: String(localized: "Upper treble", comment: "EQ band label"), keyPath: \.upperTreble, current: bands.upperTreble)
                 HStack {
-                    Text("Each band ranges from -6 dB to +6 dB.", comment: "EQ caption")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                     Spacer()
                     Button(String(localized: "Reset to flat", comment: "EQ reset button")) {
                         var flat = MaestroPw_EqBands()
@@ -808,13 +827,14 @@ private struct EqualizerSection: View {
                     Text("Loading equalizer…", comment: "Loading placeholder").foregroundStyle(.secondary)
                 }
             }
+        } header: {
+            Text("Equalizer")
+        } footer: {
+            Text("Each band ranges from -6 dB to +6 dB.", comment: "EQ caption")
         }
         .disabled(model.connectionState != .connected)
     }
 
-    /// A menu-style picker that shows the active named preset (or "Custom" when
-    /// the sliders are in a user-adjusted state). Selecting a preset writes all
-    /// five bands at once and clears any in-flight drag state.
     @ViewBuilder
     private var presetPicker: some View {
         let selectedID = inProgress != nil ? "custom" : (model.snapshot?.eqPreset?.id ?? "custom")
@@ -828,7 +848,7 @@ private struct EqualizerSection: View {
             }
         )) {
             ForEach(EqPreset.all) { preset in
-                Text(preset.displayName).tag(preset.id)
+                Text(LocalizedStringKey(preset.displayName)).tag(preset.id)
             }
             Divider()
             Text(String(localized: "Custom")).tag("custom")
@@ -894,9 +914,6 @@ private struct EqualizerSection: View {
 
 // MARK: - EQ Visual
 
-/// Five-band bar chart rendered above the EQ sliders. Positive boosts grow
-/// upward from the centre line; cuts grow downward. The bars animate smoothly
-/// as `bands` changes (slider drag, preset switch, remote settings update).
 private struct EqVisual: View {
     let bands: MaestroPw_EqBands
 
@@ -918,20 +935,17 @@ private struct EqVisual: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Color.primary.opacity(0.04))
         )
     }
 }
 
-/// Single vertical bar centred on a zero line. Uses a fixed-height three-zone
-/// layout (positive zone / centre line / negative zone) so positive and
-/// negative bars animate independently without repositioning each other.
 private struct EqBarView: View {
     let label: String
-    let value: Float  // -6 … +6 dB
+    let value: Float
 
-    private let halfPx: CGFloat = 28   // height of each half-zone
+    private let halfPx: CGFloat = 28
 
     private var posH: CGFloat { value > 0 ? CGFloat( value) / 6.0 * halfPx : 0 }
     private var negH: CGFloat { value < 0 ? CGFloat(-value) / 6.0 * halfPx : 0 }
@@ -939,34 +953,31 @@ private struct EqBarView: View {
     var body: some View {
         VStack(spacing: 4) {
             VStack(spacing: 0) {
-                // Positive zone — bar anchored at its bottom (the centre line)
                 ZStack(alignment: .bottom) {
                     Color.clear.frame(height: halfPx)
                     if posH > 0 {
-                        RoundedRectangle(cornerRadius: 2)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
                             .fill(Color.accentColor)
                             .frame(width: 12, height: posH)
                     }
                 }
 
-                // Centre line
                 Color.secondary.opacity(0.25)
                     .frame(height: 1)
 
-                // Negative zone — bar anchored at its top (the centre line)
                 ZStack(alignment: .top) {
                     Color.clear.frame(height: halfPx)
                     if negH > 0 {
-                        RoundedRectangle(cornerRadius: 2)
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
                             .fill(Color.accentColor.opacity(0.5))
                             .frame(width: 12, height: negH)
                     }
                 }
             }
-            .animation(.spring(duration: 0.2), value: value)
+            .animation(.spring(response: 0.28, dampingFraction: 0.86), value: value)
 
             Text(label)
-                .font(.system(size: 9, weight: .medium))
+                .font(.system(size: 9.5, weight: .medium))
                 .foregroundStyle(.secondary)
         }
     }
@@ -974,20 +985,18 @@ private struct EqBarView: View {
 
 // MARK: - Balance
 
-/// Volume asymmetry between left and right earbud. Wire format: Int32 0…200,
-/// even = left bias, odd = right bias, raw/2 = magnitude. Surfaced as
-/// -100…+99 centred at 0.
 private struct BalanceSection: View {
     @ObservedObject var model: BudsViewModel
     @State private var inProgress: Int? = nil
 
     var body: some View {
-        Section("Balance") {
-            let hasBalance = model.snapshot?.volumeAsymmetry != nil
-            let raw = model.snapshot?.volumeAsymmetry ?? 0
-            let displayed = inProgress ?? Self.userValue(fromRaw: raw)
-            HStack(spacing: 8) {
-                Text("L").foregroundStyle(.secondary)
+        let hasBalance = model.snapshot?.volumeAsymmetry != nil
+        let raw = model.snapshot?.volumeAsymmetry ?? 0
+        let displayed = inProgress ?? Self.userValue(fromRaw: raw)
+
+        Section {
+            HStack(spacing: 10) {
+                Text(verbatim: "L").foregroundStyle(.secondary)
                 Slider(
                     value: Binding(
                         get: { Double(displayed) },
@@ -1003,15 +1012,11 @@ private struct BalanceSection: View {
                     }
                 )
                 .labelsHidden()
-                Text("R").foregroundStyle(.secondary)
+                Text(verbatim: "R").foregroundStyle(.secondary)
             }
-            Text(hasBalance ? Self.label(for: displayed) : "—")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
             HStack {
-                Text("Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know.", comment: "Balance caption")
-                    .font(.caption)
+                Text(hasBalance ? Self.label(for: displayed) : "—")
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button(String(localized: "Center", comment: "Balance reset button")) {
@@ -1020,6 +1025,10 @@ private struct BalanceSection: View {
                 }
                 .disabled(!hasBalance)
             }
+        } header: {
+            Text("Balance")
+        } footer: {
+            Text("Adjusts the audio balance between the left and right earbuds.", comment: "Balance caption")
         }
         .disabled(model.connectionState != .connected)
     }
@@ -1038,8 +1047,8 @@ private struct BalanceSection: View {
 
     private static func label(for value: Int) -> String {
         if value == 0 { return String(localized: "Centered", comment: "Balance centered label") }
-        if value < 0  { return String(localized: "Left +\(-value)%", comment: "Balance left bias label") }
-        return String(localized: "Right +\(value)%", comment: "Balance right bias label")
+        if value < 0  { return String(localized: "Left") + " +\(-value)%" }
+        return String(localized: "Right") + " +\(value)%"
     }
 }
 
@@ -1049,8 +1058,12 @@ private struct HearingHealthSection: View {
     @ObservedObject var model: BudsViewModel
 
     var body: some View {
-        Section("Hearing Health") {
+        Section {
             volumeExposureToggle
+        } header: {
+            Text("Hearing Health")
+        } footer: {
+            Text("Saved directly to your earbuds firmware.", comment: "Hearing health footer")
         }
     }
 
@@ -1076,7 +1089,5 @@ private struct HearingHealthSection: View {
                 ProgressView().controlSize(.small)
             }
         }
-
     }
 }
-

@@ -162,17 +162,17 @@
 "Export logs…" = "ログを書き出し…";
 "Include case in menu bar" = "ケースをメニューバーに含める";
 "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "ポップオーバーを閉じても接続を維持し、バッテリー・アイコン・通知を最新に保ちます。オフ時は表示中のみ接続します。";
-"L" = "左";
+"L" = "L";
 "Light" = "ライト";
 "Not connected to this Mac" = "このMacに接続されていません";
 "Notification threshold" = "通知のしきい値";
 "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "しきい値以下になると通知します（ケースは49%）。充電中は除外され、バックグラウンド監視が必要です。";
-"Pixel Buds Settings" = "Pixel Buds設定";
+"Pixel Buds Settings" = "設定";
 "Pixel Buds aren't connected to this Mac" = "Pixel BudsはこのMacに接続されていません";
 "Popover theme" = "ポップオーバーのテーマ";
 "Press shortcut…" = "ショートカットを入力…";
 "Quit Pixel Buds Bar" = "Pixel Buds Barを終了";
-"R" = "右";
+"R" = "R";
 "Record Shortcut" = "ショートカットを記録";
 "Reset Bluetooth link" = "Bluetooth接続をリセット";
 "Settings…" = "設定…";
@@ -183,3 +183,37 @@
 "The Mac's Bluetooth channel to the buds is stuck" = "MacからイヤホンへのBluetoothチャネルが停止しています";
 "Toggle conversation detection" = "会話検出を切り替え";
 "Couldn't update this setting on the buds. Try again in a moment." = "イヤホンでこの設定を更新できませんでした。しばらくしてから再試行してください。";
+
+// Added translations
+"%lld%% remaining — consider charging soon." = "残り %lld%% — まもなく充電をおすすめします。";
+"App and diagnostics" = "アプリと診断";
+"Appearance and popover" = "外観とポップオーバー";
+"Application" = "アプリケーション";
+"Battery and notifications" = "バッテリーと通知";
+"Connect your Pixel Buds to this Mac to see their battery." = "バッテリーを確認するには Pixel Buds をこの Mac に接続してください。";
+"Default" = "デフォルト";
+"Diagnostics" = "診断";
+"Force English language" = "英語を強制";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "メニューバーの ANC カラー表示を隠し、ポップオーバーを単色にします。";
+"Monochrome style" = "モノクロスタイル";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "イヤホンまたはケースが15%以下になると通知します。充電中は無視されます。";
+"Overrides the system language. The app will relaunch to apply." = "システム言語を上書きします。適用には再起動が必要です。";
+"Saves diagnostic information to a text file." = "診断情報をテキストファイルに保存します。";
+"Startup and behavior" = "起動と動作";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "システム言語の代わりに英語を使用します。適用には再起動が必要です。";
+"Control naming style" = "コントロール名のスタイル";
+"Restart now" = "今すぐ再起動";
+"Restart required to apply changes." = "変更を適用するには再起動が必要です。";
+"Restart the app to apply the new language." = "新しい言語を適用するにはアプリを再起動してください。";
+
+// EQ & Settings headers
+"Hold Gesture" = "長押し操作";
+"Noise Control Cycle" = "ノイズコントロールの切り替え";
+"Bass Boost" = "低音ブースト";
+"Vocal Boost" = "ボーカルブースト";
+"Treble Boost" = "高音ブースト";
+"Bass Reduce" = "低音カット";
+"Adjusts the audio balance between the left and right earbuds." = "左右のイヤホンのオーディオバランスを調整します。";
+"Saved directly to your earbuds firmware." = "イヤホンのファームウェアに直接保存されます。";
+"Appearance" = "外観";
+"Theme" = "テーマ";

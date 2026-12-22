@@ -167,7 +167,7 @@
 "Not connected to this Mac" = "Nicht mit diesem Mac verbunden";
 "Notification threshold" = "Benachrichtigungsschwelle";
 "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Warnt, wenn ein Ohrhörer den Schwellenwert erreicht oder unterschreitet (Etui bei 49 %). Ladendes wird übersprungen. Erfordert Hintergrundüberwachung.";
-"Pixel Buds Settings" = "Pixel Buds-Einstellungen";
+"Pixel Buds Settings" = "Einstellungen";
 "Pixel Buds aren't connected to this Mac" = "Pixel Buds sind nicht mit diesem Mac verbunden";
 "Popover theme" = "Popover-Design";
 "Press shortcut…" = "Kurzbefehl drücken…";
@@ -183,3 +183,37 @@
 "The Mac's Bluetooth channel to the buds is stuck" = "Der Bluetooth-Kanal des Mac zu den Buds hängt";
 "Toggle conversation detection" = "Gesprächserkennung umschalten";
 "Couldn't update this setting on the buds. Try again in a moment." = "Diese Einstellung konnte auf den Buds nicht aktualisiert werden. Versuche es gleich erneut.";
+
+// Added translations
+"%lld%% remaining — consider charging soon." = "Noch %lld%% — bald aufladen.";
+"App and diagnostics" = "App & Diagnose";
+"Appearance and popover" = "Erscheinungsbild & Popover";
+"Application" = "App";
+"Battery and notifications" = "Batterie & Mitteilungen";
+"Connect your Pixel Buds to this Mac to see their battery." = "Verbinde deine Pixel Buds mit diesem Mac, um den Batteriestand zu sehen.";
+"Default" = "Standard";
+"Diagnostics" = "Diagnose";
+"Force English language" = "Englisch erzwingen";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Blendet den farbigen ANC-Punkt in der Menüleiste aus und nutzt im Popover eine einzige Akzentfarbe.";
+"Monochrome style" = "Monochromer Stil";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Mitteilung, wenn ein Ohrhörer oder das Case 15% oder weniger erreicht. Wird beim Laden übersprungen.";
+"Overrides the system language. The app will relaunch to apply." = "Überschreibt die Systemsprache. Neustart erforderlich.";
+"Saves diagnostic information to a text file." = "Speichert Diagnoseinformationen in einer Textdatei.";
+"Startup and behavior" = "Start & Verhalten";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "Verwendet Englisch statt der Systemsprache. Neustart erforderlich.";
+"Control naming style" = "Benennungsstil der Steuerung";
+"Restart now" = "Jetzt neu starten";
+"Restart required to apply changes." = "Neustart erforderlich, um Änderungen anzuwenden.";
+"Restart the app to apply the new language." = "Starte die App neu, um die neue Sprache anzuwenden.";
+
+// EQ & Settings headers
+"Hold Gesture" = "Gedrückthalten-Geste";
+"Noise Control Cycle" = "Geräuschkontroll-Zyklus";
+"Bass Boost" = "Bassverstärkung";
+"Vocal Boost" = "Stimmenverstärkung";
+"Treble Boost" = "Höhenverstärkung";
+"Bass Reduce" = "Bassreduzierung";
+"Adjusts the audio balance between the left and right earbuds." = "Passt die Audiobalance zwischen linkem und rechtem Ohrhörer an.";
+"Saved directly to your earbuds firmware." = "Wird direkt in der Firmware deiner Ohrhörer gespeichert.";
+"Appearance" = "Erscheinungsbild";
+"Theme" = "Design";

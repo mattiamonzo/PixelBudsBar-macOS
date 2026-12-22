@@ -162,17 +162,17 @@
 "Export logs…" = "Exportar registros…";
 "Include case in menu bar" = "Incluir estuche en la barra de menú";
 "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Mantiene la conexión abierta incluso con el popover cerrado para actualizar batería, icono y avisos. Desactivado: solo mientras esté abierto.";
-"L" = "I";
+"L" = "L";
 "Light" = "Claro";
 "Not connected to this Mac" = "No conectado a este Mac";
 "Notification threshold" = "Umbral de notificación";
 "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Avisa cuando un auricular baja del umbral o lo iguala (estuche al 49 %). Omite lo que se carga. Requiere supervisión en segundo plano.";
-"Pixel Buds Settings" = "Ajustes de Pixel Buds";
+"Pixel Buds Settings" = "Ajustes";
 "Pixel Buds aren't connected to this Mac" = "Los Pixel Buds no están conectados a este Mac";
 "Popover theme" = "Tema del popover";
 "Press shortcut…" = "Pulsa un atajo…";
 "Quit Pixel Buds Bar" = "Salir de Pixel Buds Bar";
-"R" = "D";
+"R" = "R";
 "Record Shortcut" = "Grabar atajo";
 "Reset Bluetooth link" = "Restablecer enlace Bluetooth";
 "Settings…" = "Ajustes…";
@@ -183,3 +183,37 @@
 "The Mac's Bluetooth channel to the buds is stuck" = "El canal Bluetooth del Mac hacia los auriculares está bloqueado";
 "Toggle conversation detection" = "Alternar detección de conversación";
 "Couldn't update this setting on the buds. Try again in a moment." = "No se pudo actualizar este ajuste en los auriculares. Inténtalo de nuevo en un momento.";
+
+// Added translations
+"%lld%% remaining — consider charging soon." = "%lld%% restante — conviene cargarlos pronto.";
+"App and diagnostics" = "App y diagnóstico";
+"Appearance and popover" = "Apariencia y popover";
+"Application" = "Aplicación";
+"Battery and notifications" = "Batería y notificaciones";
+"Connect your Pixel Buds to this Mac to see their battery." = "Conecta tus Pixel Buds a este Mac para ver su batería.";
+"Default" = "Predeterminado";
+"Diagnostics" = "Diagnóstico";
+"Force English language" = "Forzar inglés";
+"Hides the colored ANC dot in the menu bar and uses a single accent color in the popover." = "Oculta el punto de color ANC en la barra de menús y usa un solo color de acento.";
+"Monochrome style" = "Estilo monocromático";
+"Notifies you when a bud or the case drops to 15% or below. Anything charging is skipped. Needs background monitoring while the popover is closed. The red dot on the menu-bar icon stays on regardless of this option." = "Notifica cuando un auricular o el estuche baja del 15%. Ignora lo que se está cargando.";
+"Overrides the system language. The app will relaunch to apply." = "Sustituye el idioma del sistema. Requiere reiniciar.";
+"Saves diagnostic information to a text file." = "Guarda la información de diagnóstico en un archivo de texto.";
+"Startup and behavior" = "Inicio y comportamiento";
+"Uses English instead of the system language. The app relaunches and reopens Settings." = "Usa inglés en lugar del idioma del sistema. Requiere reiniciar.";
+"Control naming style" = "Estilo de nombres de controles";
+"Restart now" = "Reiniciar ahora";
+"Restart required to apply changes." = "Es necesario reiniciar para aplicar los cambios.";
+"Restart the app to apply the new language." = "Reinicia la app para aplicar el nuevo idioma.";
+
+// EQ & Settings headers
+"Hold Gesture" = "Mantener pulsado";
+"Noise Control Cycle" = "Ciclo de control de ruido";
+"Bass Boost" = "Potenciar graves";
+"Vocal Boost" = "Potenciar voces";
+"Treble Boost" = "Potenciar agudos";
+"Bass Reduce" = "Reducir graves";
+"Adjusts the audio balance between the left and right earbuds." = "Ajusta el balance de audio entre el auricular izquierdo y el derecho.";
+"Saved directly to your earbuds firmware." = "Se guarda directamente en el firmware de los auriculares.";
+"Appearance" = "Apariencia";
+"Theme" = "Tema";
