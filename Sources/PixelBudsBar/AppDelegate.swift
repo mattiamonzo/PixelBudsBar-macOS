@@ -63,6 +63,7 @@ private var statusItem: NSStatusItem!
         configureStatusItem()
         configurePopover()
         observeModel()
+        Hotkeys.register(model: model)
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .map { _ in
                 [
@@ -305,7 +306,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // icon still inverts on click and follows label color naturally.
             let ancBadge = UserDefaults.standard.bool(forKey: "monochromeStyle") ? nil : Self.ancBadgeColor(for: model.snapshot?.anc)
             let lowBattery = Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
-            button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData)
+            button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData || (panel?.isVisible == true))
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
     }
@@ -392,6 +393,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         }
         p.setFrameOrigin(NSPoint(x: x, y: y))
         p.makeKeyAndOrderFront(nil)
+        refreshStatusItem()
 
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
@@ -405,6 +407,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         guard panel?.isVisible == true else { return }
         lastCloseTime = Date()
         panel?.orderOut(nil)
+        refreshStatusItem()
         if NSApp.activationPolicy() == .accessory {
             NSApp.hide(nil)
         }

@@ -1059,9 +1059,9 @@ final class BudsViewModel: ObservableObject {
             s.leftInCase = s.leftInCase || s.leftStale
             s.rightInCase = s.rightInCase || s.rightStale
         }
-        // A sleeping bud can only be asleep in the case, whatever placement says.
-        if s.leftStale  { s.leftInCase = true }
-        if s.rightStale { s.rightInCase = true }
+        // A sleeping or charging bud can only be in the case, whatever placement says.
+        if s.leftStale || s.leftCharging   { s.leftInCase = true }
+        if s.rightStale || s.rightCharging { s.rightInCase = true }
         if !wasStale, s.anyStale { s.staleSince = Date() }
         if !s.anyStale { s.staleSince = nil }
         snapshot = s

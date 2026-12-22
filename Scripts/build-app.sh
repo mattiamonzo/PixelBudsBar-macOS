@@ -21,7 +21,13 @@ cd "$(dirname "$0")/.."
 ROOT="$PWD"
 
 CONFIG="release"
-[[ "${1:-}" == "--debug" ]] && CONFIG="debug"
+RUN_AFTER=0
+for arg in "$@"; do
+    case "$arg" in
+        --debug) CONFIG="debug" ;;
+        --run)   RUN_AFTER=1 ;;
+    esac
+done
 
 IDENTITY="${CODESIGN_IDENTITY:-}"
 ENTITLEMENTS="$ROOT/Resources/PixelBudsBar/PixelBudsBar.entitlements"
@@ -70,16 +76,22 @@ done
 
 # ── 3. Generate AppIcon.icns ──────────────────────────────────────────────────
 ICON_SRC="$ROOT/Resources/PixelBudsBar/icon-source.png"
+ICON_CACHE="$ROOT/build/AppIcon.icns"
 if [[ -f "$ICON_SRC" ]]; then
-    echo "→ Building AppIcon.icns…"
-    ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
-    mkdir -p "$ICONSET_DIR"
-    for size in 16 32 128 256 512; do
-        sips -z "$size" "$size"         "$ICON_SRC" --out "$ICONSET_DIR/icon_${size}x${size}.png"    >/dev/null
-        sips -z $((size*2)) $((size*2)) "$ICON_SRC" --out "$ICONSET_DIR/icon_${size}x${size}@2x.png" >/dev/null
-    done
-    iconutil -c icns "$ICONSET_DIR" -o "$APP_DIR/Contents/Resources/AppIcon.icns"
-    rm -rf "$ICONSET_DIR"
+    if [[ ! -f "$ICON_CACHE" || "$ICON_SRC" -nt "$ICON_CACHE" ]]; then
+        echo "→ Building AppIcon.icns (cache miss)…"
+        ICONSET_DIR="$(mktemp -d)/AppIcon.iconset"
+        mkdir -p "$ICONSET_DIR" "$ROOT/build"
+        for size in 16 32 128 256 512; do
+            sips -z "$size" "$size"         "$ICON_SRC" --out "$ICONSET_DIR/icon_${size}x${size}.png"    >/dev/null
+            sips -z $((size*2)) $((size*2)) "$ICON_SRC" --out "$ICONSET_DIR/icon_${size}x${size}@2x.png" >/dev/null
+        done
+        iconutil -c icns "$ICONSET_DIR" -o "$ICON_CACHE"
+        rm -rf "$ICONSET_DIR"
+    else
+        echo "→ Reusing cached AppIcon.icns…"
+    fi
+    cp "$ICON_CACHE" "$APP_DIR/Contents/Resources/AppIcon.icns"
 fi
 
 # ── 4. Code-sign ──────────────────────────────────────────────────────────────
@@ -106,8 +118,14 @@ echo "✓ Built $APP_DIR"
 # ── 5. Create DMG (release builds with a real identity only) ──────────────────
 if [[ -z "$IDENTITY" ]]; then
     echo ""
-    echo "  Run it with:    open '$APP_DIR'"
-    echo "  Or drag it to /Applications and launch from Spotlight."
+    if [[ "$RUN_AFTER" -eq 1 ]]; then
+        echo "→ Restarting PixelBudsBar…"
+        pkill -x PixelBudsBar 2>/dev/null || true
+        open -n "$APP_DIR"
+    else
+        echo "  Run it with:    open '$APP_DIR'"
+        echo "  Or pass --run to relaunch automatically."
+    fi
     exit 0
 fi
 

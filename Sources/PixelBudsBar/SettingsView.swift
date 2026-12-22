@@ -1,4 +1,5 @@
 import SwiftUI
+import KeyboardShortcuts
 
 import MaestroIOBluetooth
 
@@ -532,8 +533,26 @@ struct SettingsView: View {
                 Section("Firmware") { placeholder(String(localized: "Loading device info…", comment: "Loading placeholder")) }
             }
 
+            Section("Shortcuts") {
+                HotkeyRecorderRow(String(localized: "Cycle ANC mode"), name: .cycleAnc)
+                HotkeyRecorderRow(String(localized: "Toggle conversation detection"), name: .toggleConversationDetection)
+            }
+
             Section("App and diagnostics") {
                 infoRow(String(localized: "Version", comment: "Version row label"), appVersionString, monospaced: true)
+                HStack(spacing: 10) {
+                    Button {
+                        exportLogs()
+                    } label: {
+                        Label(String(localized: "Export logs…"), systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(diagnosticsText(), forType: .string)
+                    } label: {
+                        Label(String(localized: "Copy diagnostics"), systemImage: "doc.on.doc")
+                    }
+                }
             }
 
         }
