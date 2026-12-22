@@ -19,7 +19,6 @@
 "Right bud" = "Auricular derecho";
 "Case" = "Estuche";
 "%@ battery low" = "Batería baja: %@";
-"%@% remaining — consider charging soon." = "%@%% restante — considera cargarlo pronto.";
 
 // MARK: - BudsPopoverView — connection state
 "Idle" = "Inactivo";
@@ -219,3 +218,5 @@
 "Theme" = "Tema";
 "Diagnostics copied to clipboard." = "Diagnóstico copiado al portapapeles.";
 "Copy diagnostics to clipboard" = "Copiar diagnóstico al portapapeles";
+"Active" = "Activo";
+"Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed." = "Avisa cuando un auricular o el estuche baja del umbral seleccionado o lo iguala. Omite lo que se carga. Requiere supervisión en segundo plano con el popover cerrado.";

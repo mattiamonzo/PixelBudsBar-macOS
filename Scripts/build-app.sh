@@ -34,6 +34,11 @@ ENTITLEMENTS="$ROOT/Resources/PixelBudsBar/PixelBudsBar.entitlements"
 APP_DIR="$ROOT/build/PixelBudsBar.app"
 DMG_PATH="$ROOT/build/PixelBudsBar.dmg"
 
+# ── 0. Pre-flight checks (warning only) ───────────────────────────────────────
+if [[ -f "$ROOT/Scripts/check-app.py" ]]; then
+    python3 "$ROOT/Scripts/check-app.py" || true
+fi
+
 # ── 1. Build ──────────────────────────────────────────────────────────────────
 echo "→ Building PixelBudsBar ($CONFIG)…"
 swift build -c "$CONFIG" --product PixelBudsBar
@@ -61,9 +66,18 @@ for RESOURCE_BUNDLE in "$BIN_DIR"/*.bundle; do
     cp -R "$RESOURCE_BUNDLE" "$APP_DIR/Contents/Resources/"
 done
 cp "$ROOT/Resources/PixelBudsBar/Info.plist" "$APP_DIR/Contents/Info.plist"
-BUILD_TS="$(date '+%d/%m %H:%M')"
+BUILD_NUM_FILE="$ROOT/.build-number"
+if [[ -f "$BUILD_NUM_FILE" ]]; then
+    BUILD_NUM=$(( $(cat "$BUILD_NUM_FILE") + 1 ))
+else
+    BUILD_NUM=6
+fi
+echo "$BUILD_NUM" > "$BUILD_NUM_FILE"
+BUILD_TS="$(date '+%d/%m/%Y %H:%M')"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$APP_DIR/Contents/Info.plist" 2>/dev/null     || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $BUILD_NUM" "$APP_DIR/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Delete :BuildTimestamp" "$APP_DIR/Contents/Info.plist" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Add :BuildTimestamp string $BUILD_TS" "$APP_DIR/Contents/Info.plist"
+echo "→ Build #$BUILD_NUM ($BUILD_TS)"
 
 for f in "$ROOT/Sources/PixelBudsBar/Resources"/*; do
     [[ -e "$f" ]] || continue

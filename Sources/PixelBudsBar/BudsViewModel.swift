@@ -207,6 +207,7 @@ final class BudsViewModel: ObservableObject {
     @Published private(set) var backgroundMonitoringEnabled: Bool
 
     private static let backgroundMonitoringKey = "pixelBudsBar.backgroundMonitoring"
+    private static let staleSnapshotResetThreshold: TimeInterval = 4 * 3600
 
     private var liveTask: Task<Void, Never>?
     private var connection: BudsConnection?
@@ -249,7 +250,7 @@ final class BudsViewModel: ObservableObject {
     /// wore just one. Last-known (stale) levels from a closed case don't count.
     /// Nil when no snapshot exists or neither bud reports.
     var menuBarBatteryPercent: Int32? {
-        guard let s = snapshot else { return nil }
+        guard showsLiveData, let s = snapshot else { return nil }
         let buds = [(level: s.leftBattery, inCase: s.leftInCase, stale: s.leftStale),
                     (level: s.rightBattery, inCase: s.rightInCase, stale: s.rightStale)]
             .filter { $0.level > 0 && !$0.stale }
@@ -262,6 +263,16 @@ final class BudsViewModel: ObservableObject {
     /// If the user had background monitoring enabled (or this is first run
     /// with the default ON), grabs a consumer slot so the session stays
     /// alive between popover sessions.
+    func clearSnapshotIfExpired() {
+        guard !showsLiveData,
+              connectionState != .connected,
+              let lastUpdate = snapshot?.updatedAt else { return }
+        if Date().timeIntervalSince(lastUpdate) >= Self.staleSnapshotResetThreshold {
+            log.info("snapshot expired (>4h since last update) — resetting to compact empty state")
+            snapshot = nil
+        }
+    }
+
     func bootstrapBackgroundMonitoring() {
         guard backgroundMonitoringEnabled, !backgroundConsumerActive else { return }
         backgroundConsumerActive = true

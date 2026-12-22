@@ -221,3 +221,5 @@
 "Theme" = "Tema";
 "Diagnostics copied to clipboard." = "Diagnostica copiata negli appunti.";
 "Copy diagnostics to clipboard" = "Copia diagnostica negli appunti";
+"Active" = "Attivo";
+"Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed." = "Notifica quando un auricolare o la custodia scende alla soglia selezionata o sotto. Ignora ciò che è in carica. Richiede il monitoraggio in background a popover chiuso.";

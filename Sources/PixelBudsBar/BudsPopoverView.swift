@@ -69,7 +69,12 @@ struct BudsPopoverView: View {
         )
         .environment(\.colorScheme, colorScheme)
         .modifier(LiquidGlassModifier())
-        .onAppear { Task { @MainActor in model.acquireConnection() } }
+        .onAppear {
+            Task { @MainActor in
+                model.clearSnapshotIfExpired()
+                model.acquireConnection()
+            }
+        }
         .onDisappear { Task { @MainActor in model.releaseConnection() } }
     }
 
@@ -269,7 +274,7 @@ struct BudsPopoverView: View {
             case .connected:
                 HStack(spacing: 4) {
                     Circle().fill(.green).frame(width: 6, height: 6)
-                    Text((namingStyle == "apple" ? "Connesso" : "Attivo"), comment: "Connection state label")
+                    Text(namingStyle == "apple" ? String(localized: "Connected", comment: "Connection state label") : String(localized: "Active", comment: "Connection state label"))
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: namingStyle)
                 .foregroundStyle(.secondary)
@@ -291,19 +296,6 @@ struct BudsPopoverView: View {
             }
         }
         .font(.caption)
-    }
-
-    private var connectingPlaceholder: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(0..<3, id: \.self) { _ in
-                HStack {
-                    RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 60, height: 14)
-                    Spacer()
-                    RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 40, height: 14)
-                }
-            }
-        }
-        .padding(.vertical, 4)
     }
 
     private func errorView(_ message: String) -> some View {
@@ -359,7 +351,7 @@ struct BudsPopoverView: View {
             let defaults = UserDefaults.standard
             let caseKey = "lastKnownCaseBattery"
             let timeKey = "lastKnownCaseTime"
-            let maxAge: TimeInterval = 6 * 3600
+            let maxAge: TimeInterval = 4 * 3600
 
             if snap.caseChargingKnown && snap.caseBattery > 0 {
                 BatteryRow(
@@ -373,18 +365,6 @@ struct BudsPopoverView: View {
                     disconnected: !live,
                 showBoltColumn: anyBolt
             )
-                .onAppear {
-                    if live && !snap.caseStale {
-                        defaults.set(Int(snap.caseBattery), forKey: caseKey)
-                        defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
-                    }
-                }
-                .onChange(of: snap.caseBattery) { _, newValue in
-                    if live && !snap.caseStale && newValue > 0 {
-                        defaults.set(Int(newValue), forKey: caseKey)
-                        defaults.set(Date().timeIntervalSince1970, forKey: timeKey)
-                    }
-                }
             } else {
                 let savedPct = defaults.integer(forKey: caseKey)
                 let savedTime = defaults.double(forKey: timeKey)

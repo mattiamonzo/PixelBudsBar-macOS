@@ -37,8 +37,6 @@ final class LowBatteryNotifier {
 
     private var lowThreshold: Int { threshold }
     private var rearmThreshold: Int { threshold + 5 }
-    private let caseLowThreshold = 49
-    private let caseRearmThreshold = 55
 
     private var leftArmed = true
     private var rightArmed = true
@@ -69,9 +67,7 @@ final class LowBatteryNotifier {
                 source: .case,
                 level: Int(snapshot.caseBattery),
                 armed: &caseArmed,
-                label: String(localized: "Case"),
-                low: caseLowThreshold,
-                rearm: caseRearmThreshold
+                label: String(localized: "Case")
             )
         }
     }
@@ -103,8 +99,15 @@ final class LowBatteryNotifier {
 
             let deliver = {
                 let content = UNMutableNotificationContent()
-                content.title = String(localized: "\(label) battery low")
-                content.body = String(localized: "\(level)% remaining — consider charging soon.")
+                content.title = "PixelBudsBar"
+                switch source {
+                case .left:
+                    content.body = "Ricarica le tue cuffie: auricolare sinistro al \(level)%."
+                case .right:
+                    content.body = "Ricarica le tue cuffie: auricolare destro al \(level)%."
+                case .case:
+                    content.body = "Ricarica il tuo case: custodia al \(level)%."
+                }
                 content.sound = .default
                 content.threadIdentifier = "pixelBudsBar.lowBattery"
 

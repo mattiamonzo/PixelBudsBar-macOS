@@ -73,6 +73,7 @@ struct SettingsView: View {
     @AppStorage("pixelBudsBar.showPercentInMenuBar") private var showPercentInMenuBar = false
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
     @AppStorage("pixelBudsBar.showCaseInMenuBar") private var showCaseInMenuBar = false
+    @AppStorage(LowBatteryNotifier.enabledKey) private var lowBatteryNotificationsEnabled = true
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
     @AppStorage("monochromeStyle") private var monochromeStyle = false
@@ -309,13 +310,10 @@ struct SettingsView: View {
                         String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
                     )
                 }
-                Toggle(isOn: Binding(
-                    get: { notifier.isEnabled },
-                    set: { notifier.isEnabled = $0 }
-                )) {
+                Toggle(isOn: $lowBatteryNotificationsEnabled) {
                     labeledRow(
                         String(localized: "Low battery notifications"),
-                        String(localized: "Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed.")
+                        String(localized: "Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed.")
                     )
                 }
                 Picker(String(localized: "Notification threshold"), selection: $lowBatteryThreshold) {
@@ -324,7 +322,7 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .disabled(!notifier.isEnabled)
+                .disabled(!lowBatteryNotificationsEnabled)
             }
 
             Section("Shortcuts") {
@@ -358,9 +356,9 @@ struct SettingsView: View {
         let v = info?["CFBundleShortVersionString"] as? String ?? "?"
         let b = info?["CFBundleVersion"] as? String ?? "?"
         if let ts = info?["BuildTimestamp"] as? String, !ts.isEmpty {
-            return "\(v) (\(b)) · \(ts)"
+            return "\(String(localized: "Version")) \(v) · Build \(b) · \(ts)"
         }
-        return "\(v) (\(b))"
+        return "\(String(localized: "Version")) \(v) · Build \(b)"
     }
 
     @ViewBuilder

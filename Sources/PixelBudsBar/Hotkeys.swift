@@ -12,7 +12,7 @@ extension KeyboardShortcuts.Name {
 enum Hotkeys {
     static func register(model: BudsViewModel) {
         KeyboardShortcuts.onKeyUp(for: .cycleAnc) { [weak model] in
-            guard let model, let snap = model.snapshot else { return }
+            guard let model, model.showsLiveData, let snap = model.snapshot else { return }
             var order: [MaestroPw_AncState] = []
             if let loop = snap.ancGestureLoop {
                 if loop.active { order.append(.active) }
@@ -33,7 +33,7 @@ enum Hotkeys {
         }
 
         KeyboardShortcuts.onKeyUp(for: .toggleConversationDetection) { [weak model] in
-            guard let model, let snap = model.snapshot else { return }
+            guard let model, model.showsLiveData, let snap = model.snapshot else { return }
             let current = snap.conversationDetection ?? false
             model.setConversationDetection(!current)
         }

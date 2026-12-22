@@ -71,6 +71,7 @@ private var statusItem: NSStatusItem!
                 [
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
+                    UserDefaults.standard.bool(forKey: "monochromeStyle") ? 1 : 0,
                     UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
                 ]
             }
@@ -116,6 +117,11 @@ observeBluetoothReconnects()
             MainActor.assumeIsolated {
                 self?.closePanel()
                 self?.closeContextPanel()
+            }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.model.clearSnapshotIfExpired()
             }
         }
 
@@ -233,6 +239,8 @@ observeBluetoothReconnects()
             .store(in: &cancellables)
 
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .map { _ in UserDefaults.standard.string(forKey: Self.popoverThemeKey) ?? "system" }
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.applyPanelTheme() }
             .store(in: &cancellables)
@@ -307,8 +315,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // ANC badge: only show a colored dot when ANC is actively doing
             // something. For Off/Unknown we keep the plain template so the
             // icon still inverts on click and follows label color naturally.
-            let ancBadge = UserDefaults.standard.bool(forKey: "monochromeStyle") ? nil : Self.ancBadgeColor(for: model.snapshot?.anc)
-            let lowBattery = Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
+            let ancBadge = (model.showsLiveData && !UserDefaults.standard.bool(forKey: "monochromeStyle")) ? Self.ancBadgeColor(for: model.snapshot?.anc) : nil
+            let lowBattery = model.showsLiveData && Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
             button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData || (panel?.isVisible == true))
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
@@ -320,9 +328,15 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         var values: [Int32] = []
         if !s.leftStale && s.leftBattery > 0 { values.append(s.leftBattery) }
         if !s.rightStale && s.rightBattery > 0 { values.append(s.rightBattery) }
-        if UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar"),
-           !s.caseStale && s.caseBattery > 0 {
-            values.append(s.caseBattery)
+        if UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") {
+            if !s.caseStale && s.caseBattery > 0 {
+                values.append(s.caseBattery)
+            } else {
+                let cachedCase = UserDefaults.standard.integer(forKey: "lastKnownCaseBattery")
+                if cachedCase > 0 {
+                    values.append(Int32(cachedCase))
+                }
+            }
         }
         guard let low = values.min() else { return "" }
         return " \(low)%"
