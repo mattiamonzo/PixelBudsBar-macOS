@@ -2,10 +2,16 @@ import Foundation
 @preconcurrency import UserNotifications
 
 @MainActor
-final class LowBatteryNotifier {
+final class LowBatteryNotifier: NSObject, UNUserNotificationCenterDelegate {
     static let enabledKey = "pixelBudsBar.lowBatteryNotificationsEnabled"
     static let thresholdKey = "pixelBudsBar.lowBatteryThreshold"
     static let thresholdOptions = [10, 15, 20, 30]
+
+    nonisolated private static let categoryID = "pixelBudsBar.lowBattery.category"
+    nonisolated private static let snoozeActionID = "pixelBudsBar.lowBattery.snooze1h"
+    private static let cooldownInterval: TimeInterval = 10 * 60   // 10 minuti per gruppo
+    nonisolated private static let snoozeInterval: TimeInterval = 60 * 60     // 1 ora via azione notifica
+    private static let debounceInterval: TimeInterval = 1.5       // raggruppa pacchetti ravvicinati
 
     var threshold: Int {
         get {
@@ -29,70 +35,196 @@ final class LowBatteryNotifier {
         }
     }
 
-    private enum SourceKey: String {
-        case left
-        case right
+    private enum Group: String {
+        case earbuds
         case `case`
+    }
+
+    private struct LowLevels {
+        var left: Int?
+        var right: Int?
+        var caseLevel: Int?
+
+        var hasEarbuds: Bool { left != nil || right != nil }
+        var hasCase: Bool { caseLevel != nil }
+        var isEmpty: Bool { !hasEarbuds && !hasCase }
     }
 
     private var lowThreshold: Int { threshold }
     private var rearmThreshold: Int { threshold + 5 }
 
-    private var leftArmed = true
-    private var rightArmed = true
-    private var caseArmed = true
+    private var lastNotifiedAt: [Group: Date] = [:]
+    private var snoozedUntil: [Group: Date] = [:]
+
+    private var pendingLevels = LowLevels()
+    private var debounceWorkItem: DispatchWorkItem?
+
+    override init() {
+        super.init()
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+
+        let snoozeAction = UNNotificationAction(
+            identifier: Self.snoozeActionID,
+            title: String(localized: "Snooze 1h", comment: "Low battery notification snooze action"),
+            options: []
+        )
+        let category = UNNotificationCategory(
+            identifier: Self.categoryID,
+            actions: [snoozeAction],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([category])
+    }
 
     func process(snapshot: BudsViewModel.BudsSnapshot, isLive: Bool = true) {
-        guard isEnabled else { return }
-        guard isLive else { return }
+        guard isEnabled, isLive else { return }
 
-        if !snapshot.leftCharging {
-            step(
-                source: .left,
-                level: Int(snapshot.leftBattery),
-                armed: &leftArmed,
-                label: String(localized: "Left bud")
-            )
+        let now = Date()
+        let low = lowThreshold
+        let rearm = rearmThreshold
+
+        // --- Reset cooldown/snooze quando il gruppo torna sopra rearmThreshold ---
+        let leftOK = snapshot.leftCharging || Int(snapshot.leftBattery) >= rearm
+        let rightOK = snapshot.rightCharging || Int(snapshot.rightBattery) >= rearm
+        if leftOK && rightOK && (snapshot.leftBattery > 0 || snapshot.rightBattery > 0) {
+            lastNotifiedAt.removeValue(forKey: .earbuds)
+            snoozedUntil.removeValue(forKey: .earbuds)
         }
-        if !snapshot.rightCharging {
-            step(
-                source: .right,
-                level: Int(snapshot.rightBattery),
-                armed: &rightArmed,
-                label: String(localized: "Right bud")
-            )
+
+        if snapshot.caseChargingKnown && (snapshot.caseCharging || Int(snapshot.caseBattery) >= rearm) {
+            lastNotifiedAt.removeValue(forKey: .case)
+            snoozedUntil.removeValue(forKey: .case)
         }
-        if snapshot.caseChargingKnown && !snapshot.caseCharging {
-            step(
-                source: .case,
-                level: Int(snapshot.caseBattery),
-                armed: &caseArmed,
-                label: String(localized: "Case")
-            )
+
+        // --- Rileva sorgenti scariche e idonee alla notifica ---
+        var changed = false
+
+        if canNotify(group: .earbuds, now: now) {
+            if !snapshot.leftCharging && snapshot.leftBattery > 0 && Int(snapshot.leftBattery) <= low {
+                pendingLevels.left = Int(snapshot.leftBattery)
+                changed = true
+            }
+            if !snapshot.rightCharging && snapshot.rightBattery > 0 && Int(snapshot.rightBattery) <= low {
+                pendingLevels.right = Int(snapshot.rightBattery)
+                changed = true
+            }
+        }
+
+        if canNotify(group: .case, now: now) {
+            if snapshot.caseChargingKnown && !snapshot.caseCharging && snapshot.caseBattery > 0 && Int(snapshot.caseBattery) <= low {
+                pendingLevels.caseLevel = Int(snapshot.caseBattery)
+                changed = true
+            }
+        }
+
+        if changed {
+            scheduleFlush()
         }
     }
 
-    private func step(
-        source: SourceKey,
-        level: Int,
-        armed: inout Bool,
-        label: String,
-        low: Int? = nil,
-        rearm: Int? = nil
-    ) {
-        let l = low ?? lowThreshold
-        let r = rearm ?? rearmThreshold
-        if armed && level > 0 && level <= l {
-            armed = false
-            postNotification(source: source, label: label, level: level)
+    private func canNotify(group: Group, now: Date) -> Bool {
+        if let until = snoozedUntil[group], now < until {
+            return false
+        }
+        if let last = lastNotifiedAt[group], now.timeIntervalSince(last) < Self.cooldownInterval {
+            return false
+        }
+        return true
+    }
+
+    private func scheduleFlush() {
+        debounceWorkItem?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.flushPending()
+            }
+        }
+        debounceWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.debounceInterval, execute: item)
+    }
+
+    private func flushPending() {
+        guard isEnabled else {
+            pendingLevels = LowLevels()
             return
         }
-        if !armed && level >= r {
-            armed = true
+
+        let now = Date()
+        var levels = pendingLevels
+        pendingLevels = LowLevels()
+
+        if !canNotify(group: .earbuds, now: now) {
+            levels.left = nil
+            levels.right = nil
         }
+        if !canNotify(group: .case, now: now) {
+            levels.caseLevel = nil
+        }
+
+        guard !levels.isEmpty else { return }
+
+        var groups: [Group] = []
+        if levels.hasEarbuds {
+            groups.append(.earbuds)
+            lastNotifiedAt[.earbuds] = now
+        }
+        if levels.hasCase {
+            groups.append(.case)
+            lastNotifiedAt[.case] = now
+        }
+
+        postNotification(levels: levels, groups: groups)
     }
 
-    private func postNotification(source: SourceKey, label: String, level: Int) {
+    private func buildBody(for levels: LowLevels) -> String {
+        if levels.hasEarbuds && levels.hasCase {
+            var parts: [String] = []
+            if let l = levels.left { parts.append("L \(l)%") }
+            if let r = levels.right { parts.append("R \(r)%") }
+            if let c = levels.caseLevel {
+                let caseWord = String(localized: "Case")
+                parts.append("\(caseWord) \(c)%")
+            }
+            return String(
+                format: String(localized: "Charge your earbuds and case: %@.", comment: "Combined low battery notification body"),
+                parts.joined(separator: ", ")
+            )
+        }
+
+        if levels.hasCase, let c = levels.caseLevel {
+            return String(
+                format: String(localized: "Charge your case: case at %d%%.", comment: "Low battery notification body - case"),
+                c
+            )
+        }
+
+        if let l = levels.left, let r = levels.right {
+            return String(
+                format: String(localized: "Charge your earbuds: left at %d%%, right at %d%%.", comment: "Low battery notification body - both earbuds"),
+                l, r
+            )
+        } else if let l = levels.left {
+            return String(
+                format: String(localized: "Charge your earbuds: left earbud at %d%%.", comment: "Low battery notification body - left"),
+                l
+            )
+        } else if let r = levels.right {
+            return String(
+                format: String(localized: "Charge your earbuds: right earbud at %d%%.", comment: "Low battery notification body - right"),
+                r
+            )
+        }
+
+        return String(localized: "Low battery notifications")
+    }
+
+    private func postNotification(levels: LowLevels, groups: [Group]) {
+        let body = buildBody(for: levels)
+        let groupRawValues = groups.map(\.rawValue)
+        let identifier = "pixelBudsBar.lowBattery." + groupRawValues.joined(separator: "+")
+
         let center = UNUserNotificationCenter.current()
         center.getNotificationSettings { [weak self] settings in
             guard let self else { return }
@@ -100,26 +232,23 @@ final class LowBatteryNotifier {
             let deliver = {
                 let content = UNMutableNotificationContent()
                 content.title = "PixelBudsBar"
-                switch source {
-                case .left:
-                    content.body = String(format: String(localized: "Charge your earbuds: left earbud at %d%%.", comment: "Low battery notification body - left"), level)
-                case .right:
-                    content.body = String(format: String(localized: "Charge your earbuds: right earbud at %d%%.", comment: "Low battery notification body - right"), level)
-                case .case:
-                    content.body = String(format: String(localized: "Charge your case: case at %d%%.", comment: "Low battery notification body - case"), level)
-                }
+                content.body = body
                 content.sound = .default
                 content.threadIdentifier = "pixelBudsBar.lowBattery"
+                content.categoryIdentifier = Self.categoryID
+                content.userInfo = ["groups": groupRawValues]
 
                 let request = UNNotificationRequest(
-                    identifier: "pixelBudsBar.lowBattery.\(source.rawValue)",
+                    identifier: identifier,
                     content: content,
                     trigger: nil
                 )
                 UNUserNotificationCenter.current().add(request) { error in
                     if let error {
                         Task { @MainActor in
-                            self.rearm(source: source)
+                            for g in groups {
+                                self.lastNotifiedAt.removeValue(forKey: g)
+                            }
                         }
                         #if DEBUG
                         print("LowBatteryNotifier add error: \(error)")
@@ -137,7 +266,9 @@ final class LowBatteryNotifier {
                         deliver()
                     } else {
                         Task { @MainActor in
-                            self.rearm(source: source)
+                            for g in groups {
+                                self.lastNotifiedAt.removeValue(forKey: g)
+                            }
                         }
                     }
                 }
@@ -149,11 +280,24 @@ final class LowBatteryNotifier {
         }
     }
 
-    private func rearm(source: SourceKey) {
-        switch source {
-        case .left: leftArmed = true
-        case .right: rightArmed = true
-        case .case: caseArmed = true
+    // MARK: - UNUserNotificationCenterDelegate
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if response.actionIdentifier == Self.snoozeActionID,
+           let rawGroups = response.notification.request.content.userInfo["groups"] as? [String] {
+            let until = Date().addingTimeInterval(Self.snoozeInterval)
+            Task { @MainActor in
+                for raw in rawGroups {
+                    if let group = Group(rawValue: raw) {
+                        self.snoozedUntil[group] = until
+                    }
+                }
+            }
         }
+        completionHandler()
     }
 }

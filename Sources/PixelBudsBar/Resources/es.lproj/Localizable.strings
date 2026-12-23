@@ -241,3 +241,9 @@
 "Window" = "Ventana";
 "Close" = "Cerrar";
 "Minimize" = "Minimizar";
+"Snooze 1h" = "Posponer 1 h";
+"Charge your earbuds: left at %d%%, right at %d%%." = "Carga los auriculares: izquierdo al %d%%, derecho al %d%%.";
+"Charge your earbuds and case: %@." = "Carga los auriculares y el estuche: %@.";
+"None" = "Ninguno";
+"Low battery in menu bar" = "Batería baja en la barra de menús";
+"Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Elige si dejar el icono sin cambios, mostrar una batería roja al lado o teñirlo de rojo.";

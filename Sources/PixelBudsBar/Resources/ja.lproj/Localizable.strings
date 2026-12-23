@@ -241,3 +241,9 @@
 "Window" = "ウインドウ";
 "Close" = "閉じる";
 "Minimize" = "しまう";
+"Snooze 1h" = "1時間スヌーズ";
+"Charge your earbuds: left at %d%%, right at %d%%." = "イヤホンを充電してください：左 %d%%、右 %d%%。";
+"Charge your earbuds and case: %@." = "イヤホンとケースを充電してください：%@。";
+"None" = "なし";
+"Low battery in menu bar" = "メニューバーのバッテリー低下表示";
+"Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "アイコンをそのままにするか、横に赤いバッテリーを表示するか、アイコンを赤くするかを選択します。";

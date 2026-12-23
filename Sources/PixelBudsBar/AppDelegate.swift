@@ -74,7 +74,7 @@ private var statusItem: NSStatusItem!
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "monochromeStyle") ? 1 : 0,
                     UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey),
-                    (UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) == "tintRed") ? 1 : 0
+                    (["none": 0, "sideBattery": 1, "tintRed": 2][UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) ?? "sideBattery"] ?? 1)
                 ]
             }
             .removeDuplicates()

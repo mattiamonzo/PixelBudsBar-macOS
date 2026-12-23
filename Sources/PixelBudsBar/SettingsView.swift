@@ -300,16 +300,18 @@ struct SettingsView: View {
                 }
                 .disabled(!showPercentInMenuBar)
 
-                Picker(selection: $lowBatteryIconStyle) {
-                    Text(String(localized: "Icon + battery")).tag("sideBattery")
-                    Text(String(localized: "Red icon")).tag("tintRed")
-                } label: {
-                    labeledRow(
-                        String(localized: "Low battery indicator"),
-                        String(localized: "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red.")
-                    )
+                HStack {
+                    Text(String(localized: "Low battery in menu bar"))
+                    Spacer()
+                    Picker("", selection: $lowBatteryIconStyle) {
+                        Text(String(localized: "None")).tag("none")
+                        Text(String(localized: "Icon + battery")).tag("sideBattery")
+                        Text(String(localized: "Red icon")).tag("tintRed")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
                 }
-                .pickerStyle(.segmented)
             }
 
             Section("Battery and notifications") {

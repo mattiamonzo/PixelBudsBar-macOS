@@ -244,3 +244,9 @@
 "Window" = "Finestra";
 "Close" = "Chiudi";
 "Minimize" = "Contrai";
+"Snooze 1h" = "Posticipa 1 ora";
+"Charge your earbuds: left at %d%%, right at %d%%." = "Ricarica gli auricolari: sinistro al %d%%, destro al %d%%.";
+"Charge your earbuds and case: %@." = "Ricarica auricolari e custodia: %@.";
+"None" = "No";
+"Low battery in menu bar" = "Indicazione batteria scarica";
+"Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Scegli se lasciare l'icona invariata, mostrare una batteria rossa accanto o colorarla di rosso.";

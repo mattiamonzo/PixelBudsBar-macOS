@@ -241,3 +241,9 @@
 "Window" = "Fenster";
 "Close" = "Schließen";
 "Minimize" = "Im Dock ablegen";
+"Snooze 1h" = "1 Std. schlummern";
+"Charge your earbuds: left at %d%%, right at %d%%." = "Lade deine Ohrhörer: links %d%%, rechts %d%%.";
+"Charge your earbuds and case: %@." = "Lade Ohrhörer und Case: %@.";
+"None" = "Keine";
+"Low battery in menu bar" = "Niedriger Akkustand in der Menüleiste";
+"Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Wähle, ob das Symbol unverändert bleibt, ein rotes Akkusymbol angezeigt oder das Symbol rot eingefärbt wird.";

@@ -248,3 +248,9 @@
 "Window" = "Window";
 "Close" = "Close";
 "Minimize" = "Minimize";
+"Snooze 1h" = "Snooze 1h";
+"Charge your earbuds: left at %d%%, right at %d%%." = "Charge your Pixel Buds: left at %d%%, right at %d%%.";
+"Charge your earbuds and case: %@." = "Charge your Pixel Buds and case: %@.";
+"None" = "None";
+"Low battery in menu bar" = "Low battery in menu bar";
+"Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red.";
