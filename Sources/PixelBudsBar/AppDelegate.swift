@@ -318,7 +318,9 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // something. For Off/Unknown we keep the plain template so the
             // icon still inverts on click and follows label color naturally.
             let ancBadge = (model.showsLiveData && !UserDefaults.standard.bool(forKey: "monochromeStyle")) ? Self.ancBadgeColor(for: model.snapshot?.anc) : nil
-            let lowBattery = model.showsLiveData && Self.hasLowBattery(snapshot: model.snapshot, threshold: Int32(lowBatteryNotifier.threshold))
+            let rawThreshold = UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
+            let effectiveThreshold = Int32(rawThreshold > 0 ? rawThreshold : lowBatteryNotifier.threshold)
+            let lowBattery = model.showsLiveData && Self.hasLowBattery(snapshot: model.snapshot, threshold: effectiveThreshold)
             button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData || (panel?.isVisible == true))
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
@@ -362,7 +364,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         guard let s = snapshot else { return false }
         if !s.leftCharging && !s.leftStale && s.leftBattery > 0 && s.leftBattery <= threshold { return true }
         if !s.rightCharging && !s.rightStale && s.rightBattery > 0 && s.rightBattery <= threshold { return true }
-        if s.caseChargingKnown && !s.caseCharging && s.caseBattery > 0 && s.caseBattery <= threshold {
+        if !s.caseCharging && s.caseBattery > 0 && s.caseBattery <= threshold {
             return true
         }
         return false
