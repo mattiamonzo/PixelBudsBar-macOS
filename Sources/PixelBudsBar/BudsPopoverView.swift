@@ -65,6 +65,7 @@ struct BudsPopoverView: View {
     }
 
     var body: some View {
+        GlassEffectContainer(spacing: 12) {
         VStack(alignment: .leading, spacing: 12) {
             header
 
@@ -100,6 +101,7 @@ struct BudsPopoverView: View {
             }
         }
         .onDisappear { Task { @MainActor in model.releaseConnection() } }
+    }
     }
 
     private func notLiveNotice(since: Date) -> some View {
@@ -280,10 +282,8 @@ struct BudsPopoverView: View {
 
         if isActive {
             base
-        } else if #available(macOS 26.0, *) {
-            base.glassEffect(.clear, in: Circle())
         } else {
-            base.background(.ultraThinMaterial, in: Circle())
+            base.glassEffect(.clear, in: Circle())
         }
     }
 
@@ -416,17 +416,7 @@ struct BudsPopoverView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity)
-        .background(
-            .ultraThinMaterial,
-            in: RoundedRectangle(cornerRadius: 17, style: .continuous)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .strokeBorder(
-                    Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.07),
-                    lineWidth: 0.6
-                )
-        }
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
@@ -466,10 +456,7 @@ struct BudsPopoverView: View {
                                             endPoint: .bottom
                                         )
                                     )
-                                    .overlay(
-                                        pillShape.strokeBorder(Color.white.opacity(0.38), lineWidth: 0.7)
-                                    )
-                                    .shadow(color: activeColor.opacity(0.28), radius: 5, y: 1.5)
+                                    .glassEffect(.regular.tint(activeColor.opacity(0.35)), in: pillShape)
                                     .matchedGeometryEffect(id: "ancGlideBubble", in: ancNamespace)
                             } else {
                                 Color.clear
@@ -510,17 +497,7 @@ struct BudsPopoverView: View {
             .animation(.spring(response: 0.28, dampingFraction: 0.86), value: snap.anc)
             .padding(4)
             .frame(maxWidth: .infinity)
-            .background(
-                .ultraThinMaterial,
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .strokeBorder(
-                        Color.primary.opacity(colorScheme == .dark ? 0.12 : 0.08),
-                        lineWidth: 0.6
-                    )
-            }
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
             .opacity(snap.bothInCase ? 0.5 : 1.0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -645,7 +622,7 @@ private struct BatteryBar: View {
                                     )
                                 )
                         )
-                        .shadow(color: baseColor.opacity(0.20), radius: 2, y: 1)
+                        
                         .frame(width: fillWidth)
                         .animation(.spring(response: 0.45, dampingFraction: 0.78), value: percent)
                 }
@@ -669,27 +646,8 @@ private struct LiquidGlassModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
-
-        if #available(macOS 26.0, *) {
-            content
-                .environment(\.colorScheme, effectiveScheme)
-                .glassEffect(.regular, in: shape)
-                .overlay {
-                    shape.strokeBorder(
-                        Color.primary.opacity(effectiveScheme == .dark ? 0.12 : 0.08),
-                        lineWidth: 0.7
-                    )
-                }
-        } else {
-            content
-                .environment(\.colorScheme, effectiveScheme)
-                .background(.regularMaterial, in: shape)
-                .overlay {
-                    shape.strokeBorder(
-                        Color.primary.opacity(0.10),
-                        lineWidth: 0.7
-                    )
-                }
-        }
+        content
+            .environment(\.colorScheme, effectiveScheme)
+            .glassEffect(.regular, in: shape)
     }
 }

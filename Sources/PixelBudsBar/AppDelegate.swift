@@ -918,30 +918,8 @@ private struct GlassMenuButtonStyle: ButtonStyle {
 
 private struct ContextGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(macOS 26.0, *) {
-            content
-                
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [
-                                    .white.opacity(0.55),
-                                    .white.opacity(0.10),
-                                    .white.opacity(0.06),
-                                    .white.opacity(0.35)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.75
-                        )
-                )
-        } else {
-            content
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(nsColor: NSColor.windowBackgroundColor)))
-        }
+        content
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }
 

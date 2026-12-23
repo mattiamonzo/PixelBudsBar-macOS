@@ -5,7 +5,7 @@ let package = Package(
     name: "PixelBudsMacOS",
     defaultLocalization: "en",
     platforms: [
-        .macOS(.v14)
+        .macOS("26.0")
     ],
     products: [
         .library(name: "Maestro", targets: ["Maestro"]),
