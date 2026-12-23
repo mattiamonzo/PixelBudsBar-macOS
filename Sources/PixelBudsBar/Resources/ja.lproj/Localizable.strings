@@ -7,16 +7,16 @@
 "No paired Pixel Buds Pro found" = "ペアリング済みの Pixel Buds Pro が見つかりません";
 "RFCOMM channel could not be opened — %@. Another app (e.g. mypixelbuds.google.com in Chrome) may be holding the channel." = "RFCOMMチャンネルを開けませんでした — %@。別のアプリ（例: Chrome の mypixelbuds.google.com）がチャンネルを占有している可能性があります。";
 "Maestro channel resolution failed: %@" = "Maestroチャンネルの解決に失敗しました: %@";
-"Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "イヤバッドへの接続がタイムアウトしました。別のアプリがチャンネルを占有している可能性があります — mypixelbuds が開いている場合は Chrome を終了してください。";
+"Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "イヤホンへの接続がタイムアウトしました。別のアプリがチャンネルを占有している可能性があります — mypixelbuds が開いている場合は Chrome を終了してください。";
 
 // MARK: - BudsViewModel write errors
-"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "イヤバッドが %@ の変更を拒否しました。少し待ってから再試行するか、イヤバッドのタッチジェスチャーを使用してください。";
-"Your buds don't support %@ on this firmware." = "お使いのイヤバッドはこのファームウェアで %@ をサポートしていません。";
+"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "イヤホンが %@ の変更を拒否しました。少し待ってから再試行するか、イヤホンのタッチジェスチャーを使用してください。";
+"Your buds don't support %@ on this firmware." = "お使いのイヤホンはこのファームウェアで %@ をサポートしていません。";
 "Could not set %@: %@" = "%@ を設定できませんでした: %@";
 
 // MARK: - LowBatteryNotifier
-"Left bud" = "左のイヤバッド";
-"Right bud" = "右のイヤバッド";
+"Left bud" = "左のイヤホン";
+"Right bud" = "右のイヤホン";
 "Case" = "ケース";
 "%@ battery low" = "%@ のバッテリー残量が少なくなっています";
 
@@ -40,7 +40,7 @@
 "Adaptive" = "アダプティブ";
 
 // MARK: - BudsPopoverView — in-case banner
-"Buds are in the case. Take one out and wear it to change settings." = "イヤバッドはケースに入っています。設定を変更するには、一方を取り出して装着してください。";
+"Buds are in the case. Take one out and wear it to change settings." = "イヤホンはケースに入っています。設定を変更するには、一方を取り出して装着してください。";
 
 // MARK: - BudsPopoverView — find menu
 "Quit" = "終了";
@@ -54,7 +54,7 @@
 
 // MARK: - SettingsView — General tab
 "Background battery monitoring" = "バックグラウンドバッテリー監視";
-"Keeps the connection alive between popover sessions so the app can notify you when a bud or the case drops below 15%." = "ポップオーバーセッション間も接続を維持し、イヤバッドやケースのバッテリーが15%%を下回るとアプリが通知します。";
+"Keeps the connection alive between popover sessions so the app can notify you when a bud or the case drops below 15%." = "ポップオーバーセッション間も接続を維持し、イヤホンやケースのバッテリーが15%%を下回るとアプリが通知します。";
 "Launch at login" = "ログイン時に起動";
 "Open popover at launch" = "起動時にポップオーバーを開く";
 "Pops the menu-bar popover every time the app starts so battery and connection are visible at a glance. Turn off for a quiet launch." = "アプリ起動ごとにメニューバーのポップオーバーを表示し、バッテリーと接続状態をひと目で確認できます。静かに起動するにはオフにしてください。";
@@ -71,20 +71,20 @@
 "Conversation detection" = "会話検出";
 "Switches to Transparency mode and pauses media when you start talking." = "話し始めると外部音取り込みモードに切り替わり、メディアを一時停止します。";
 "In-ear detection" = "装着検出";
-"Pause media when an earbud is removed." = "イヤバッドを外すとメディアを一時停止します。";
+"Pause media when an earbud is removed." = "イヤホンを外すとメディアを一時停止します。";
 "Multipoint" = "マルチポイント";
 "Stay connected to two Bluetooth devices at once." = "2台の Bluetooth デバイスに同時接続し続けます。";
 "Touch controls" = "タッチ操作";
-"Tap, swipe and hold gestures on the earbud stem." = "イヤバッドのステムでタップ、スワイプ、長押しのジェスチャーが使えます。";
+"Tap, swipe and hold gestures on the earbud stem." = "イヤホンのステムでタップ、スワイプ、長押しのジェスチャーが使えます。";
 "Mono audio" = "モノラルオーディオ";
-"Send the same mix to both earbuds so a single bud carries everything." = "両方のイヤバッドに同じミックスを送るため、一方だけでも完全なオーディオが聴けます。";
+"Send the same mix to both earbuds so a single bud carries everything." = "両方のイヤホンに同じミックスを送るため、一方だけでも完全なオーディオが聴けます。";
 
 // MARK: - SettingsView — Hold Gesture
-"Left earbud" = "左のイヤバッド";
-"Right earbud" = "右のイヤバッド";
+"Left earbud" = "左のイヤホン";
+"Right earbud" = "右のイヤホン";
 "Noise control" = "ノイズコントロール";
 "Digital assistant" = "デジタルアシスタント";
-"Long-press an earbud to trigger this action." = "イヤバッドを長押しするとこのアクションが実行されます。";
+"Long-press an earbud to trigger this action." = "イヤホンを長押しするとこのアクションが実行されます。";
 "Loading hold gesture…" = "長押しジェスチャーを読み込み中…";
 
 // MARK: - SettingsView — ANC cycle
@@ -116,7 +116,7 @@
 
 // MARK: - SettingsView — Balance
 "Balance" = "バランス";
-"Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know." = "一方のイヤバッドに再生を寄せます。ファームウェアで L/R が逆に見える場合はお知らせください。";
+"Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know." = "一方のイヤホンに再生を寄せます。ファームウェアで L/R が逆に見える場合はお知らせください。";
 "Center" = "センター";
 "Loading balance…" = "バランスを読み込み中…";
 "Centered" = "中央";
@@ -235,3 +235,9 @@
 "Icon + battery" = "アイコン＋電池";
 "Red icon" = "赤いアイコン";
 "Active Noise Control" = "アクティブノイズコントロール";
+"Off (Apple)" = "オフ";
+"Hide %@" = "%@を隠す";
+"Quit %@" = "%@を終了";
+"Window" = "ウインドウ";
+"Close" = "閉じる";
+"Minimize" = "しまう";

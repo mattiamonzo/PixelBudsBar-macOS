@@ -8,7 +8,7 @@
   <a href="https://github.com/mattiamonzo/PixelBudsBar-macOS/releases/latest">
     <img src="https://img.shields.io/github/v/release/mattiamonzo/PixelBudsBar-macOS?style=flat-square&color=blue" alt="Release">
   </a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-black?style=flat-square&logo=apple" alt="macOS">
+  <img src="https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple" alt="macOS">
   <img src="https://img.shields.io/badge/Swift-Menu%20Bar%20App-orange?style=flat-square&logo=swift" alt="Swift">
   <img src="https://img.shields.io/badge/Languages-6-brightgreen?style=flat-square" alt="Languages">
 </p>
@@ -87,13 +87,13 @@
 
 1. Download **`PixelBudsBar-macOS.dmg`** from the [Releases page](https://github.com/mattiamonzo/PixelBudsBar-macOS/releases/latest).
 2. Open the `.dmg` and drag **`PixelBudsBar.app`** into **Applications**.
-3. Since the app is ad-hoc signed, on first launch right-click `PixelBudsBar.app` → **Open**, or run:
+3. The app is ad-hoc signed: if macOS blocks the first launch, go to **System Settings → Privacy & Security → Open Anyway**, or run:
 
        xattr -cr /Applications/PixelBudsBar.app
 
 ### Option 2 — Build from Source
 
-**Requirements:** macOS 13 or later, Xcode / Swift toolchain.
+**Requirements:** macOS 14 or later, Xcode / Swift toolchain.
 
     git clone https://github.com/mattiamonzo/PixelBudsBar-macOS.git
     cd PixelBudsBar-macOS

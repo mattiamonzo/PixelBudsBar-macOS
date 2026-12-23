@@ -433,7 +433,7 @@ struct BudsPopoverView: View {
         let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
             var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
                 (.active, "ANC", "waveform.circle.fill", .blue),
-                (.off, LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
+                (.off, namingStyle == "apple" ? LocalizedStringKey("Off (Apple)") : LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
             ]
             if snap.supportsAdaptiveAnc {
                 list.append((.adaptive, "Adaptive", "sparkles", .purple))

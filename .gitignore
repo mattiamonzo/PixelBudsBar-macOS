@@ -29,3 +29,8 @@ walkthrough2.md
 
 # Claude Code session data
 .claude/
+.backups/
+*.backup-*
+.build-number
+.build_number
+.last_changelog_commit

@@ -7,17 +7,17 @@
 "No paired Pixel Buds Pro found" = "Keine gekoppelten Pixel Buds Pro gefunden";
 "RFCOMM channel could not be opened — %@. Another app (e.g. mypixelbuds.google.com in Chrome) may be holding the channel." = "RFCOMM-Kanal konnte nicht geöffnet werden — %@. Eine andere App (z. B. mypixelbuds.google.com in Chrome) belegt möglicherweise den Kanal.";
 "Maestro channel resolution failed: %@" = "Maestro-Kanalauflösung fehlgeschlagen: %@";
-"Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "Zeitüberschreitung bei der Verbindung mit den Earbuds. Eine andere App hält möglicherweise den Kanal belegt — beende Chrome, wenn mypixelbuds geöffnet ist.";
+"Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "Zeitüberschreitung bei der Verbindung mit den Ohrhörern. Eine andere App hält möglicherweise den Kanal belegt — beende Chrome, wenn mypixelbuds geöffnet ist.";
 
 // MARK: - BudsViewModel write errors
-"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "Die Earbuds haben die Änderung von %@ abgelehnt. Versuche es nach einem Moment erneut oder nutze die Touch-Geste an einem Earbud.";
-"Your buds don't support %@ on this firmware." = "Deine Earbuds unterstützen %@ bei dieser Firmware nicht.";
+"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "Die Ohrhörer haben die Änderung von %@ abgelehnt. Versuche es nach einem Moment erneut oder nutze die Touch-Geste an einem Ohrhörer.";
+"Your buds don't support %@ on this firmware." = "Deine Ohrhörer unterstützen %@ bei dieser Firmware nicht.";
 "Could not set %@: %@" = "%@ konnte nicht festgelegt werden: %@";
 
 // MARK: - LowBatteryNotifier
-"Left bud" = "Linkes Earbud";
-"Right bud" = "Rechtes Earbud";
-"Case" = "Ladecase";
+"Left bud" = "Linker Ohrhörer";
+"Right bud" = "Rechter Ohrhörer";
+"Case" = "Case";
 "%@ battery low" = "Akku niedrig: %@";
 
 // MARK: - BudsPopoverView — connection state
@@ -40,7 +40,7 @@
 "Adaptive" = "Adaptiv";
 
 // MARK: - BudsPopoverView — in-case banner
-"Buds are in the case. Take one out and wear it to change settings." = "Earbuds befinden sich im Case. Nimm eines heraus und trage es, um Einstellungen zu ändern.";
+"Buds are in the case. Take one out and wear it to change settings." = "Die Ohrhörer befinden sich im Case. Nimm einen heraus und trage ihn, um Einstellungen zu ändern.";
 
 // MARK: - BudsPopoverView — find menu
 "Quit" = "Beenden";
@@ -54,7 +54,7 @@
 
 // MARK: - SettingsView — General tab
 "Background battery monitoring" = "Akkuüberwachung im Hintergrund";
-"Keeps the connection alive between popover sessions so the app can notify you when a bud or the case drops below 15%." = "Hält die Verbindung zwischen Popover-Sitzungen aufrecht, damit die App dich benachrichtigt, wenn ein Earbud oder das Case unter 15 %% fällt.";
+"Keeps the connection alive between popover sessions so the app can notify you when a bud or the case drops below 15%." = "Hält die Verbindung zwischen Popover-Sitzungen aufrecht, damit die App dich benachrichtigt, wenn ein Ohrhörer oder das Case unter 15 %% fällt.";
 "Launch at login" = "Bei Anmeldung starten";
 "Open popover at launch" = "Popover beim Start öffnen";
 "Pops the menu-bar popover every time the app starts so battery and connection are visible at a glance. Turn off for a quiet launch." = "Öffnet das Menüleisten-Popover bei jedem App-Start, damit Akku und Verbindung sofort sichtbar sind. Deaktivieren für einen stillen Start.";
@@ -71,20 +71,20 @@
 "Conversation detection" = "Gesprächserkennung";
 "Switches to Transparency mode and pauses media when you start talking." = "Wechselt in den Transparenzmodus und pausiert Medien, wenn du zu sprechen beginnst.";
 "In-ear detection" = "Im-Ohr-Erkennung";
-"Pause media when an earbud is removed." = "Medien pausieren, wenn ein Earbud entfernt wird.";
+"Pause media when an earbud is removed." = "Medien pausieren, wenn ein Ohrhörer entfernt wird.";
 "Multipoint" = "Multipoint";
 "Stay connected to two Bluetooth devices at once." = "Mit zwei Bluetooth-Geräten gleichzeitig verbunden bleiben.";
 "Touch controls" = "Touch-Steuerung";
-"Tap, swipe and hold gestures on the earbud stem." = "Tippen, Wischen und Gedrückthalten am Earbud-Stiel.";
+"Tap, swipe and hold gestures on the earbud stem." = "Tippen, Wischen und Gedrückthalten am Ohrhörerstiel.";
 "Mono audio" = "Mono-Audio";
-"Send the same mix to both earbuds so a single bud carries everything." = "Sendet den gleichen Mix an beide Earbuds, sodass ein einzelnes Earbud alles überträgt.";
+"Send the same mix to both earbuds so a single bud carries everything." = "Sendet den gleichen Mix an beide Ohrhörer, sodass ein einzelner Ohrhörer alles überträgt.";
 
 // MARK: - SettingsView — Hold Gesture
-"Left earbud" = "Linkes Earbud";
-"Right earbud" = "Rechtes Earbud";
+"Left earbud" = "Linker Ohrhörer";
+"Right earbud" = "Rechter Ohrhörer";
 "Noise control" = "Geräuschunterdrückung";
 "Digital assistant" = "Digitaler Assistent";
-"Long-press an earbud to trigger this action." = "Halte ein Earbud gedrückt, um diese Aktion auszulösen.";
+"Long-press an earbud to trigger this action." = "Halte einen Ohrhörer gedrückt, um diese Aktion auszulösen.";
 "Loading hold gesture…" = "Haltegeste wird geladen…";
 
 // MARK: - SettingsView — ANC cycle
@@ -116,7 +116,7 @@
 
 // MARK: - SettingsView — Balance
 "Balance" = "Balance";
-"Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know." = "Wiedergabe zu einem Earbud neigen. Falls L/R bei deiner Firmware vertauscht erscheint, bitte meld es.";
+"Bias playback towards one earbud. If L/R seems swapped on your firmware, let me know." = "Wiedergabe zu einem Ohrhörer neigen. Falls L/R bei deiner Firmware vertauscht erscheint, bitte meld es.";
 "Center" = "Zentrieren";
 "Loading balance…" = "Balance wird geladen…";
 "Centered" = "Zentriert";
@@ -148,24 +148,24 @@
 "macOS blocked this action. Move PixelBudsBar to Applications or check System Settings." = "macOS hat diese Aktion blockiert. Verschiebe PixelBudsBar nach „Programme“ oder prüfe die Systemeinstellungen.";
 "Bluetooth connection issue. Turn Bluetooth off and on, then try again." = "Bluetooth-Verbindungsproblem. Schalte Bluetooth aus und wieder ein und versuche es erneut.";
 
-"Also considers the case level when calculating the lowest percentage shown." = "Berücksichtigt beim Berechnen des niedrigsten angezeigten Prozentsatzes auch den Akkustand des Etuis.";
+"Also considers the case level when calculating the lowest percentage shown." = "Berücksichtigt beim Berechnen des niedrigsten angezeigten Prozentsatzes auch den Akkustand des Cases.";
 "Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds." = "Der Ton funktioniert, aber Akku und Einstellungen lassen sich nicht aktualisieren. Ein Zurücksetzen der Verbindung behebt das; der Ton setzt kurz aus.";
-"Can't reach the buds' controls" = "Bedienelemente der Buds nicht erreichbar";
+"Can't reach the buds' controls" = "Bedienelemente der Ohrhörer nicht erreichbar";
 "Clear shortcut" = "Kurzbefehl löschen";
-"Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now." = "Steuerung der Buds nicht erreichbar – sie sind ggf. mit einem anderen Gerät (z. B. dem Telefon) verbunden. Sie kehren meist selbst zurück; nutze „Erneut verbinden“.";
+"Couldn't reach the buds for control — they may be focused on another device (e.g. your phone). They should come back on their own; use Reconnect to retry now." = "Steuerung der Ohrhörer nicht erreichbar – sie sind ggf. mit einem anderen Gerät (z. B. dem Telefon) verbunden. Sie kehren meist selbst zurück; nutze „Erneut verbinden“.";
 "Custom" = "Benutzerdefiniert";
 "Cycle ANC mode" = "ANC-Modus wechseln";
 "Dark" = "Dunkel";
 "Dismiss" = "Schließen";
 "Displays the quick toggle button in the popover header." = "Zeigt die Schnelltaste in der Kopfzeile des Popovers an.";
 "Export logs…" = "Protokolle exportieren…";
-"Include case in menu bar" = "Etui in Menüleiste einbeziehen";
+"Include case in menu bar" = "Case in Menüleiste einbeziehen";
 "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open." = "Hält die Verbindung auch bei geschlossenem Popover aktiv, damit Akku, Symbol und Hinweise aktuell bleiben. Aus: nur bei offenem Popover/Einstellungen.";
 "L" = "L";
 "Light" = "Hell";
 "Not connected to this Mac" = "Nicht mit diesem Mac verbunden";
 "Notification threshold" = "Benachrichtigungsschwelle";
-"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Warnt, wenn ein Ohrhörer den Schwellenwert erreicht oder unterschreitet (Etui bei 49 %). Ladendes wird übersprungen. Erfordert Hintergrundüberwachung.";
+"Notifies you when a bud drops to the selected threshold or below (case at 49%). Anything charging is skipped. Needs background monitoring while the popover is closed." = "Warnt, wenn ein Ohrhörer den Schwellenwert erreicht oder unterschreitet (Case bei 49 %). Ladendes wird übersprungen. Erfordert Hintergrundüberwachung.";
 "Pixel Buds Settings" = "Einstellungen";
 "Pixel Buds aren't connected to this Mac" = "Pixel Buds sind nicht mit diesem Mac verbunden";
 "Popover theme" = "Popover-Design";
@@ -179,17 +179,17 @@
 "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected." = "Zeigt den niedrigeren Wert von links und rechts neben dem Symbol. Bei Trennung ausgeblendet.";
 "Shows the popover right at launch (after about half a second) with battery and connection. Off: starts quietly, only the menu-bar icon." = "Zeigt das Popover kurz nach dem Start mit Akku und Verbindung. Aus: startet unauffällig nur in der Menüleiste.";
 "System" = "System";
-"The Mac's Bluetooth channel to the buds is stuck" = "Der Bluetooth-Kanal des Mac zu den Buds hängt";
+"The Mac's Bluetooth channel to the buds is stuck" = "Der Bluetooth-Kanal des Mac zu den Ohrhörern hängt";
 "Toggle conversation detection" = "Gesprächserkennung umschalten";
-"Couldn't update this setting on the buds. Try again in a moment." = "Diese Einstellung konnte auf den Buds nicht aktualisiert werden. Versuche es gleich erneut.";
+"Couldn't update this setting on the buds. Try again in a moment." = "Diese Einstellung konnte auf den Ohrhörern nicht aktualisiert werden. Versuche es gleich erneut.";
 
 // Added translations
 "%lld%% remaining — consider charging soon." = "Noch %lld%% — bald aufladen.";
 "App and diagnostics" = "App & Diagnose";
 "Appearance and popover" = "Erscheinungsbild & Popover";
 "Application" = "App";
-"Battery and notifications" = "Batterie & Mitteilungen";
-"Connect your Pixel Buds to this Mac to see their battery." = "Verbinde deine Pixel Buds mit diesem Mac, um den Batteriestand zu sehen.";
+"Battery and notifications" = "Akku & Mitteilungen";
+"Connect your Pixel Buds to this Mac to see their battery." = "Verbinde deine Pixel Buds mit diesem Mac, um den Akkustand zu sehen.";
 "Default" = "Standard";
 "Diagnostics" = "Diagnose";
 "Force English language" = "Englisch erzwingen";
@@ -229,9 +229,15 @@
 "Shortcuts" = "Kurzbefehle";
 "Charge your earbuds: left earbud at %d%%." = "Lade deine Pixel Buds auf, linker Ohrhörer bei %d%%.";
 "Charge your earbuds: right earbud at %d%%." = "Lade deine Pixel Buds auf, rechter Ohrhörer bei %d%%.";
-"Charge your case: case at %d%%." = "Lade deine Pixel Buds auf, Ladecase bei %d%%.";
+"Charge your case: case at %d%%." = "Lade deine Pixel Buds auf, Case bei %d%%.";
 "Low battery indicator" = "Anzeige für schwachen Akku";
-"Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Wähle, ob ein rotes Batteriesymbol neben den Ohrhörern angezeigt oder das Symbol rot eingefärbt wird.";
+"Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Wähle, ob ein rotes Akkusymbol neben den Ohrhörern angezeigt oder das Symbol rot eingefärbt wird.";
 "Icon + battery" = "Symbol + Akku";
 "Red icon" = "Rotes Symbol";
 "Active Noise Control" = "Aktive Geräuschunterdrückung";
+"Off (Apple)" = "Aus";
+"Hide %@" = "%@ ausblenden";
+"Quit %@" = "%@ beenden";
+"Window" = "Fenster";
+"Close" = "Schließen";
+"Minimize" = "Im Dock ablegen";

@@ -4,7 +4,7 @@
    ========================================================= */
 
 // MARK: - BudsConnection errors
-"No paired Pixel Buds Pro found" = "Nessuna Pixel Buds Pro abbinata trovata";
+"No paired Pixel Buds Pro found" = "Nessun paio di Pixel Buds Pro abbinato trovato";
 "RFCOMM channel could not be opened — %@. Another app (e.g. mypixelbuds.google.com in Chrome) may be holding the channel." = "Impossibile aprire il canale RFCOMM — %@. Un'altra app (es. mypixelbuds.google.com su Chrome) potrebbe occuparlo.";
 "Maestro channel resolution failed: %@" = "Risoluzione del canale Maestro non riuscita: %@";
 "Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "Connessione agli auricolari scaduta. Un'altra app potrebbe occupare il canale — chiudi Chrome se mypixelbuds è aperto.";
@@ -29,7 +29,7 @@
 "Couldn't connect" = "Impossibile connettersi";
 "The Mac's Bluetooth channel to the buds is stuck" = "Il canale Bluetooth del Mac è bloccato";
 "Can't reach the buds' controls" = "Impossibile accedere ai controlli degli auricolari";
-"Connect your Pixel Buds to this Mac to see their battery." = "Connetti le Pixel Buds a questo Mac per vedere la batteria.";
+"Connect your Pixel Buds to this Mac to see their battery." = "Connetti i Pixel Buds a questo Mac per vedere la batteria.";
 
 // MARK: - BudsPopoverView — battery
 "Left" = "Sinistro";
@@ -37,7 +37,7 @@
 "in case" = "nella custodia";
 
 // MARK: - BudsPopoverView — ANC / noise control
-"Noise Control" = "Controllo attivo del rumore";
+"Noise Control" = "Controllo rumore";
 "Off" = "Off";
 "ANC" = "ANC";
 "Transparency" = "Trasparenza";
@@ -227,14 +227,20 @@
 "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "Queste impostazioni sono salvate nel firmware degli auricolari e non nell'app; le modifiche si sincronizzano con il dispositivo.";
 "Not connected for %d min" = "Non connesso da %d min";
 "Not connected for %d h" = "Non connesso da %d h";
-"Not connected for more than 4 h" = "Pixel Buds non connesse da più di 4h";
+"Not connected for more than 4 h" = "Pixel Buds non connessi da più di 4 h";
 "Preset" = "Preset";
 "Shortcuts" = "Scorciatoie";
-"Charge your earbuds: left earbud at %d%%." = "Ricarica le tue Pixel Buds, auricolare sinistro al %d%%.";
-"Charge your earbuds: right earbud at %d%%." = "Ricarica le tue Pixel Buds, auricolare destro al %d%%.";
-"Charge your case: case at %d%%." = "Ricarica le tue Pixel Buds, custodia al %d%%.";
+"Charge your earbuds: left earbud at %d%%." = "Ricarica i tuoi Pixel Buds, auricolare sinistro al %d%%.";
+"Charge your earbuds: right earbud at %d%%." = "Ricarica i tuoi Pixel Buds, auricolare destro al %d%%.";
+"Charge your case: case at %d%%." = "Ricarica i tuoi Pixel Buds, custodia al %d%%.";
 "Low battery indicator" = "Indicatore batteria scarica";
 "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Scegli se mostrare un'icona batteria rossa accanto agli auricolari o colorare di rosso l'icona.";
 "Icon + battery" = "Icona + batteria";
 "Red icon" = "Icona rossa";
 "Active Noise Control" = "Controllo attivo del rumore";
+"Off (Apple)" = "No";
+"Hide %@" = "Nascondi %@";
+"Quit %@" = "Esci da %@";
+"Window" = "Finestra";
+"Close" = "Chiudi";
+"Minimize" = "Contrai";

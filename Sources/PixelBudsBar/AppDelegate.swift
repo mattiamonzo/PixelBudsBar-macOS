@@ -508,7 +508,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         appMenu.addItem(.separator())
 
         appMenu.addItem(NSMenuItem(
-            title: "Hide \(appName)",
+            title: String(format: String(localized: "Hide %@"), appName),
             action: #selector(NSApplication.hide(_:)),
             keyEquivalent: "h"
         ))
@@ -516,7 +516,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         appMenu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit \(appName)",
+            title: String(format: String(localized: "Quit %@"), appName),
             action: #selector(menuQuit),
             keyEquivalent: "q"
         )
@@ -529,14 +529,14 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
         // Window menu — this is what gives the settings window ⌘W. The items
         // are nil-targeted so AppKit routes them to the key window.
-        let windowMenu = NSMenu(title: "Window")
+        let windowMenu = NSMenu(title: String(localized: "Window"))
         windowMenu.addItem(NSMenuItem(
-            title: "Close",
+            title: String(localized: "Close"),
             action: #selector(NSWindow.performClose(_:)),
             keyEquivalent: "w"
         ))
         windowMenu.addItem(NSMenuItem(
-            title: "Minimize",
+            title: String(localized: "Minimize"),
             action: #selector(NSWindow.performMiniaturize(_:)),
             keyEquivalent: "m"
         ))

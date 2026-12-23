@@ -10,7 +10,7 @@
 "Timed out connecting to the buds. Another app may be holding the channel — quit Chrome if mypixelbuds is open." = "Délai de connexion aux écouteurs dépassé. Une autre application occupe peut-être le canal — quittez Chrome si mypixelbuds est ouvert.";
 
 // MARK: - BudsViewModel write errors
-"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "Les écouteurs ont refusé la modification %@. Réessayez dans un moment ou utilisez le geste tactile sur un écouteur.";
+"Buds rejected the %@ change. Try again in a moment, or use the touch gesture on a bud." = "Les écouteurs ont refusé la modification de %@. Réessayez dans un moment ou utilisez le geste tactile sur un écouteur.";
 "Your buds don't support %@ on this firmware." = "Vos écouteurs ne prennent pas en charge %@ avec ce firmware.";
 "Could not set %@: %@" = "Impossible de définir %@ : %@";
 
@@ -29,7 +29,7 @@
 
 // MARK: - BudsPopoverView — battery
 "Left" = "Gauche";
-"Right" = "Droite";
+"Right" = "Droit";
 "in case" = "dans le boîtier";
 
 // MARK: - BudsPopoverView — ANC / noise control
@@ -235,3 +235,9 @@
 "Icon + battery" = "Icône + batterie";
 "Red icon" = "Icône rouge";
 "Active Noise Control" = "Contrôle actif du bruit";
+"Off (Apple)" = "Désactivé";
+"Hide %@" = "Masquer %@";
+"Quit %@" = "Quitter %@";
+"Window" = "Fenêtre";
+"Close" = "Fermer";
+"Minimize" = "Réduire";
