@@ -433,7 +433,7 @@ struct BudsPopoverView: View {
         let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
             var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
                 (.active, "ANC", "waveform.circle.fill", .blue),
-                (.off, namingStyle == "apple" ? LocalizedStringKey("No") : LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
+                (.off, LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
             ]
             if snap.supportsAdaptiveAnc {
                 list.append((.adaptive, "Adaptive", "sparkles", .purple))
@@ -446,7 +446,7 @@ struct BudsPopoverView: View {
         let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
         return VStack(alignment: .leading, spacing: 6) {
-            Text(namingStyle == "apple" ? "Controllo rumore" : "Controllo attivo del rumore")
+            Text(namingStyle == "apple" ? String(localized: "Noise Control", comment: "ANC section header (Apple style)") : String(localized: "Active Noise Control", comment: "ANC section header (Google style)"))
                 .contentTransition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: namingStyle)
                 .font(.system(size: 13, weight: .semibold))

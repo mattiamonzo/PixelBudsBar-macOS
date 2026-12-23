@@ -516,7 +516,7 @@ struct SettingsView: View {
             Section {
                 if let loop = model.snapshot?.ancGestureLoop {
                     Toggle(String(localized: "Cancellation", comment: "ANC loop mode"), isOn: ancLoopBinding(\.active, current: loop))
-                    Toggle(String(localized: (namingStyle == "apple" ? "No" : "Off"), comment: "ANC loop mode"), isOn: ancLoopBinding(\.off, current: loop))
+                    Toggle(String(localized: "Off", comment: "ANC loop mode"), isOn: ancLoopBinding(\.off, current: loop))
                     Toggle(String(localized: "Adaptive", comment: "ANC loop mode"), isOn: ancLoopBinding(\.adaptive, current: loop))
                     if model.snapshot?.supportsAdaptiveAnc == true {
                         Toggle(String(localized: "Transparency", comment: "ANC loop mode"), isOn: ancLoopBinding(\.aware, current: loop))
