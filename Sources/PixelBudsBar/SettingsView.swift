@@ -821,15 +821,10 @@ private struct EqualizerSection: View {
     var body: some View {
         Section {
             presetPicker
-            volumeEqToggle
-            if let bands = effectiveBands {
-                EqVisual(bands: bands)
-                    .listRowSeparator(.hidden)
-                slider(label: String(localized: "Low bass", comment: "EQ band label"),     keyPath: \.lowBass,     current: bands.lowBass)
-                slider(label: String(localized: "Bass", comment: "EQ band label"),         keyPath: \.bass,        current: bands.bass)
-                slider(label: String(localized: "Mid", comment: "EQ band label"),          keyPath: \.mid,         current: bands.mid)
-                slider(label: String(localized: "Treble", comment: "EQ band label"),       keyPath: \.treble,      current: bands.treble)
-                slider(label: String(localized: "Upper treble", comment: "EQ band label"), keyPath: \.upperTreble, current: bands.upperTreble)
+            let isFlat = (effectiveBands.map {
+                $0.lowBass == 0 && $0.bass == 0 && $0.mid == 0 && $0.treble == 0 && $0.upperTreble == 0
+            }) ?? true
+            if effectiveBands != nil && !isFlat {
                 HStack {
                     Spacer()
                     Button(String(localized: "Reset to flat", comment: "EQ reset button")) {
@@ -839,7 +834,18 @@ private struct EqualizerSection: View {
                         inProgress = nil
                         model.setEq(flat)
                     }
+                    .controlSize(.small)
                 }
+            }
+            volumeEqToggle
+            if let bands = effectiveBands {
+                EqVisual(bands: bands)
+                    .listRowSeparator(.hidden)
+                slider(label: String(localized: "Low bass", comment: "EQ band label"),     keyPath: \.lowBass,     current: bands.lowBass)
+                slider(label: String(localized: "Bass", comment: "EQ band label"),         keyPath: \.bass,        current: bands.bass)
+                slider(label: String(localized: "Mid", comment: "EQ band label"),          keyPath: \.mid,         current: bands.mid)
+                slider(label: String(localized: "Treble", comment: "EQ band label"),       keyPath: \.treble,      current: bands.treble)
+                slider(label: String(localized: "Upper treble", comment: "EQ band label"), keyPath: \.upperTreble, current: bands.upperTreble)
             } else {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
@@ -1045,16 +1051,19 @@ private struct BalanceSection: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
             }
-            HStack {
-                Spacer()
-                Button(String(localized: "Center", comment: "Balance reset button")) {
-                    inProgress = nil
-                    model.setVolumeAsymmetry(0)
-                }
-                .disabled(!hasBalance)
-            }
         } header: {
-            Text("Balance")
+            let isCentered = displayed == 0
+            HStack {
+                Text("Balance")
+                Spacer()
+                if hasBalance && !isCentered {
+                    Button(String(localized: "Center", comment: "Balance reset button")) {
+                        inProgress = nil
+                        model.setVolumeAsymmetry(0)
+                    }
+                    .controlSize(.small)
+                }
+            }
         } footer: {
             Text("Adjusts the audio balance between the left and right earbuds.", comment: "Balance caption")
                 .font(.footnote)
