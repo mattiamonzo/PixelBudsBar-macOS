@@ -235,8 +235,8 @@
 "Charge your case: case at %d%%." = "Ricarica i tuoi Pixel Buds, custodia al %d%%.";
 "Low battery indicator" = "Indicatore batteria scarica";
 "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Scegli se mostrare un'icona batteria rossa accanto agli auricolari o colorare di rosso l'icona.";
-"Icon + battery" = "Icona + batteria";
-"Red icon" = "Icona rossa";
+"Icon + battery" = "Batteria";
+"Red icon" = "Rossa";
 "Active Noise Control" = "Controllo attivo del rumore";
 "Off (Apple)" = "No";
 "Hide %@" = "Nascondi %@";
@@ -248,5 +248,5 @@
 "Charge your earbuds: left at %d%%, right at %d%%." = "Ricarica gli auricolari: sinistro al %d%%, destro al %d%%.";
 "Charge your earbuds and case: %@." = "Ricarica auricolari e custodia: %@.";
 "None" = "No";
-"Low battery in menu bar" = "Indicazione batteria scarica";
+"Low battery in menu bar" = "Batteria scarica";
 "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Scegli se lasciare l'icona invariata, mostrare una batteria rossa accanto o colorarla di rosso.";

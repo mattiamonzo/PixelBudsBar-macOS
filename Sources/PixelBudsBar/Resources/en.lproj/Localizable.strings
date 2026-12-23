@@ -239,8 +239,8 @@
 "Charge your case: case at %d%%." = "Charge your Pixel Buds, case at %d%%.";
 "Low battery indicator" = "Low battery indicator";
 "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red.";
-"Icon + battery" = "Icon + battery";
-"Red icon" = "Red icon";
+"Icon + battery" = "Battery";
+"Red icon" = "Red";
 "Active Noise Control" = "Active Noise Control";
 "Off (Apple)" = "Off";
 "Hide %@" = "Hide %@";
@@ -252,5 +252,5 @@
 "Charge your earbuds: left at %d%%, right at %d%%." = "Charge your Pixel Buds: left at %d%%, right at %d%%.";
 "Charge your earbuds and case: %@." = "Charge your Pixel Buds and case: %@.";
 "None" = "None";
-"Low battery in menu bar" = "Low battery in menu bar";
+"Low battery in menu bar" = "Low battery";
 "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red.";

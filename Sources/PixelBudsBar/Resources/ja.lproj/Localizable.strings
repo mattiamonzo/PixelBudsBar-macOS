@@ -232,8 +232,8 @@
 "Charge your case: case at %d%%." = "Pixel Budsを充電してください、ケースは%d%%です。";
 "Low battery indicator" = "バッテリー残量低下インジケーター";
 "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "イヤホンの横に赤いバッテリーアイコンを表示するか、アイコン自体を赤くするか選択します。";
-"Icon + battery" = "アイコン＋電池";
-"Red icon" = "赤いアイコン";
+"Icon + battery" = "電池";
+"Red icon" = "赤";
 "Active Noise Control" = "アクティブノイズコントロール";
 "Off (Apple)" = "オフ";
 "Hide %@" = "%@を隠す";
@@ -245,5 +245,5 @@
 "Charge your earbuds: left at %d%%, right at %d%%." = "イヤホンを充電してください：左 %d%%、右 %d%%。";
 "Charge your earbuds and case: %@." = "イヤホンとケースを充電してください：%@。";
 "None" = "なし";
-"Low battery in menu bar" = "メニューバーのバッテリー低下表示";
+"Low battery in menu bar" = "残量低下";
 "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "アイコンをそのままにするか、横に赤いバッテリーを表示するか、アイコンを赤くするかを選択します。";

@@ -709,12 +709,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         // as a real app window. We flip back to .accessory on close.
         if let win = settingsWindow {
             win.collectionBehavior = [.moveToActiveSpace, .fullScreenNone]
-            if let vc = win.contentViewController {
-                let fitting = vc.view.fittingSize
-                if fitting.width > 0 && fitting.height > 0 {
-                    win.setContentSize(fitting)
-                }
-            }
+            win.setContentSize(NSSize(width: 740, height: 720))
             let targetSize = win.frame.size
             if let screen = self.statusItem?.button?.window?.screen ?? NSScreen.main ?? NSScreen.screens.first {
                 let vf = screen.visibleFrame

@@ -86,23 +86,12 @@ struct SettingsView: View {
     @State private var selectedTab: SettingsTab? = .general
 
     var body: some View {
-        NavigationSplitView {
-            List(SettingsTab.allCases, id: \.self, selection: $selectedTab) { tab in
-                HStack(spacing: 10) {
-                    SidebarIcon(symbol: tab.icon, tint: tab.tint)
-                    Text(tab.localizedLabel)
-                }
-                .padding(.vertical, 3)
-            }
-            .safeAreaInset(edge: .bottom) {
-                sidebarFooter
-            }
-            .navigationSplitViewColumnWidth(min: 185, ideal: 200, max: 220)
-        } detail: {
-            detailContent
+        HStack(spacing: 0) {
+            sidebar
+            Divider()
+            page
         }
-        .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 680, idealWidth: 740, minHeight: 580, idealHeight: 700)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear {
             applyWindowAppearance()
             Task { @MainActor in loginItem.refresh() }
@@ -110,6 +99,71 @@ struct SettingsView: View {
         .onChange(of: popoverTheme) { _, _ in
             applyWindowAppearance()
         }
+    }
+
+    // MARK: - Sidebar
+
+    private var sidebar: some View {
+        VStack(spacing: 4) {
+            ForEach(SettingsTab.allCases) { tab in
+                Button {
+                    selectedTab = tab
+                } label: {
+                    HStack(spacing: 10) {
+                        SidebarIcon(symbol: tab.icon, tint: tab.tint)
+                        Text(tab.localizedLabel)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(selectedTab == tab ? Color.primary.opacity(0.10) : Color.clear)
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
+            sidebarFooter
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 12)
+        .frame(width: 200)
+    }
+
+    // MARK: - Page (un solo Form per pagina)
+
+    private var page: some View {
+        let tab = selectedTab ?? .general
+        return VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                SidebarIcon(symbol: tab.icon, tint: tab.tint, size: 30)
+                Text(tab.localizedLabel)
+                    .font(.title.weight(.bold))
+                Spacer()
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
+
+            Form {
+                if model.connectionState != .connected { connectionSection }
+                if model.lastWriteError != nil { writeErrorBanner }
+                if model.snapshot?.bothInCase == true && (tab == .controls || tab == .audio) {
+                    inCaseBanner
+                }
+                switch tab {
+                case .general:  generalTab
+                case .controls: controlsTab
+                case .audio:    audioTab
+                case .about:    aboutTab
+                }
+            }
+            .formStyle(.grouped)
+            .toggleStyle(.switch)
+            .id(tab)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private func applyWindowAppearance() {
@@ -123,55 +177,6 @@ struct SettingsView: View {
             let className = NSStringFromClass(type(of: window))
             if className.contains("StatusBarWindow") { continue }
             window.appearance = appearance
-        }
-    }
-
-    // MARK: Detail scaffold
-
-    @ViewBuilder
-    private var detailContent: some View {
-        let activeTab = selectedTab ?? .general
-        VStack(spacing: 0) {
-            pageHeader(for: activeTab)
-            statusAndBanners(for: activeTab)
-            switch activeTab {
-            case .general:  generalTab
-            case .controls: controlsTab
-            case .audio:    audioTab
-            case .about:    aboutTab
-            }
-        }
-    }
-
-    private func pageHeader(for tab: SettingsTab) -> some View {
-        HStack(spacing: 12) {
-            SidebarIcon(symbol: tab.icon, tint: tab.tint, size: 30)
-            Text(tab.localizedLabel)
-                .font(.title.weight(.bold))
-            Spacer()
-        }
-        .padding(.horizontal, 22)
-        .padding(.top, 18)
-        .padding(.bottom, 8)
-        .background(Color(nsColor: .windowBackgroundColor))
-    }
-
-    @ViewBuilder
-    private func statusAndBanners(for tab: SettingsTab) -> some View {
-        let showConnection = model.connectionState != .connected
-        let showError      = model.lastWriteError != nil
-        let showInCase     = model.snapshot?.bothInCase == true && tab != .general && tab != .about
-
-        if showConnection || showError || showInCase {
-            Form {
-                if showConnection { connectionSection }
-                if showError      { writeErrorBanner }
-                if showInCase     { inCaseBanner }
-            }
-            .formStyle(.grouped)
-            .toggleStyle(.switch)
-            .scrollDisabled(true)
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -189,7 +194,91 @@ struct SettingsView: View {
     }
 
     private var generalTab: some View {
-        Form {
+        Group {
+            Section("Battery and notifications") {
+                Toggle(isOn: Binding(
+                    get: { model.backgroundMonitoringEnabled },
+                    set: { model.setBackgroundMonitoring($0) }
+                )) {
+                    labeledRow(
+                        String(localized: "Background battery monitoring"),
+                        String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
+                    )
+                }
+                Toggle(isOn: $lowBatteryNotificationsEnabled) {
+                    labeledRow(
+                        String(localized: "Low battery notifications"),
+                        String(localized: "Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed.")
+                    )
+                }
+                Picker(String(localized: "Notification threshold"), selection: $lowBatteryThreshold) {
+                    ForEach(LowBatteryNotifier.thresholdOptions, id: \.self) { value in
+                        Text("\(value)%").tag(value)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!lowBatteryNotificationsEnabled)
+            }
+
+            Section("Menu bar") {
+                Toggle(isOn: Binding(
+                    get: { !monochromeStyle },
+                    set: { monochromeStyle = !$0 }
+                )) {
+                    labeledRow(
+                        String(localized: "Show mode dot in menu bar"),
+                        String(localized: "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover.")
+                    )
+                }
+                Toggle(isOn: $showPercentInMenuBar) {
+                    labeledRow(
+                        String(localized: "Battery percentage in menu bar"),
+                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
+                    )
+                }
+                Toggle(isOn: $showCaseInMenuBar) {
+                    labeledRow(
+                        String(localized: "Include case in menu bar"),
+                        String(localized: "Also considers the case level when calculating the lowest percentage shown.")
+                    )
+                }
+                .disabled(!showPercentInMenuBar)
+
+                Picker(String(localized: "Low battery in menu bar"), selection: $lowBatteryIconStyle) {
+                    Text(String(localized: "None")).tag("none")
+                    Text(String(localized: "Icon + battery")).tag("sideBattery")
+                    Text(String(localized: "Red icon")).tag("tintRed")
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("Appearance") {
+                Picker(String(localized: "Theme"), selection: $popoverTheme) {
+                    Text(String(localized: "System")).tag("system")
+                    Text(String(localized: "Light")).tag("light")
+                    Text(String(localized: "Dark")).tag("dark")
+                }
+                .pickerStyle(.segmented)
+
+                Picker(String(localized: "Control naming style"), selection: $namingStyle) {
+                    Text(verbatim: "Apple").tag("apple")
+                    Text(verbatim: "Google").tag("google")
+                }
+                .pickerStyle(.segmented)
+
+                Toggle(isOn: $showConversationDetectionButton) {
+                    labeledRow(
+                        String(localized: "Show conversation detection in popover"),
+                        String(localized: "Displays the quick toggle button in the popover header.")
+                    )
+                }
+            }
+
+            Section("Shortcuts") {
+                HotkeyRecorderRow(String(localized: "Cycle ANC mode"), name: .cycleAnc)
+                HotkeyRecorderRow(String(localized: "Toggle conversation detection"), name: .toggleConversationDetection)
+            }
+
             Section("Startup and behavior") {
                 Toggle(isOn: Binding(
                     get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },
@@ -221,20 +310,20 @@ struct SettingsView: View {
                 }
 
                 Picker(selection: languageBinding) {
-                    Text(String(localized: "Follow system")).tag("system")
-                    Text(verbatim: "Italiano").tag("it")
-                    Text(verbatim: "English").tag("en")
-                    Text(verbatim: "Deutsch").tag("de")
-                    Text(verbatim: "Español").tag("es")
-                    Text(verbatim: "Français").tag("fr")
-                    Text(verbatim: "日本語").tag("ja")
+                    Text(verbatim: "Auto").tag("system")
+                    Text(verbatim: "IT").tag("it")
+                    Text(verbatim: "EN").tag("en")
+                    Text(verbatim: "DE").tag("de")
+                    Text(verbatim: "ES").tag("es")
+                    Text(verbatim: "FR").tag("fr")
+                    Text(verbatim: "JA").tag("ja")
                 } label: {
                     labeledRow(
                         String(localized: "Language"),
                         String(localized: "Restart the app to apply the new language.")
                     )
                 }
-                .pickerStyle(.menu)
+                .pickerStyle(.segmented)
 
                 if needsRestart {
                     HStack(spacing: 8) {
@@ -253,99 +342,7 @@ struct SettingsView: View {
                     .padding(.vertical, 2)
                 }
             }
-
-            Section("Appearance") {
-                Picker(String(localized: "Theme"), selection: $popoverTheme) {
-                    Text(String(localized: "System")).tag("system")
-                    Text(String(localized: "Light")).tag("light")
-                    Text(String(localized: "Dark")).tag("dark")
-                }
-                .pickerStyle(.segmented)
-
-                Picker(String(localized: "Control naming style"), selection: $namingStyle) {
-                    Text(verbatim: "Apple").tag("apple")
-                    Text(verbatim: "Google").tag("google")
-                }
-                .pickerStyle(.segmented)
-
-                Toggle(isOn: $showConversationDetectionButton) {
-                    labeledRow(
-                        String(localized: "Show conversation detection in popover"),
-                        String(localized: "Displays the quick toggle button in the popover header.")
-                    )
-                }
-            }
-
-            Section("Menu bar") {
-                Toggle(isOn: Binding(
-                    get: { !monochromeStyle },
-                    set: { monochromeStyle = !$0 }
-                )) {
-                    labeledRow(
-                        String(localized: "Show mode dot in menu bar"),
-                        String(localized: "Shows the colored ANC mode dot in the menu bar icon. Turn off to use a single accent color in the popover.")
-                    )
-                }
-                Toggle(isOn: $showPercentInMenuBar) {
-                    labeledRow(
-                        String(localized: "Battery percentage in menu bar"),
-                        String(localized: "Shows the lower of the left and right bud levels next to the icon. Hidden when not connected.")
-                    )
-                }
-                Toggle(isOn: $showCaseInMenuBar) {
-                    labeledRow(
-                        String(localized: "Include case in menu bar"),
-                        String(localized: "Also considers the case level when calculating the lowest percentage shown.")
-                    )
-                }
-                .disabled(!showPercentInMenuBar)
-
-                HStack {
-                    Text(String(localized: "Low battery in menu bar"))
-                    Spacer()
-                    Picker("", selection: $lowBatteryIconStyle) {
-                        Text(String(localized: "None")).tag("none")
-                        Text(String(localized: "Icon + battery")).tag("sideBattery")
-                        Text(String(localized: "Red icon")).tag("tintRed")
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.segmented)
-                    .fixedSize()
-                }
-            }
-
-            Section("Battery and notifications") {
-                Toggle(isOn: Binding(
-                    get: { model.backgroundMonitoringEnabled },
-                    set: { model.setBackgroundMonitoring($0) }
-                )) {
-                    labeledRow(
-                        String(localized: "Background battery monitoring"),
-                        String(localized: "Keeps the connection to the buds open even when the popover is closed, so battery, menu-bar icon and alerts stay up to date. When off, the connection stays open only while the popover or settings are open.")
-                    )
-                }
-                Toggle(isOn: $lowBatteryNotificationsEnabled) {
-                    labeledRow(
-                        String(localized: "Low battery notifications"),
-                        String(localized: "Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed.")
-                    )
-                }
-                Picker(String(localized: "Notification threshold"), selection: $lowBatteryThreshold) {
-                    ForEach(LowBatteryNotifier.thresholdOptions, id: \.self) { value in
-                        Text("\(value)%").tag(value)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .disabled(!lowBatteryNotificationsEnabled)
-            }
-
-            Section("Shortcuts") {
-                HotkeyRecorderRow(String(localized: "Cycle ANC mode"), name: .cycleAnc)
-                HotkeyRecorderRow(String(localized: "Toggle conversation detection"), name: .toggleConversationDetection)
-            }
         }
-        .formStyle(.grouped)
-        .toggleStyle(.switch)
     }
 
     // MARK: - Sidebar footer
@@ -359,7 +356,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.bordered)
         .tint(.red)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 0)
         .padding(.vertical, 10)
     }
 
@@ -448,7 +445,7 @@ struct SettingsView: View {
     // MARK: - Controls tab
 
     private var controlsTab: some View {
-        Form {
+        Group {
             Section {
                 Text(String(localized: "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device.", comment: "Firmware-backed settings note"))
                     .font(.footnote)
@@ -537,15 +534,13 @@ struct SettingsView: View {
             #endif
 
         }
-        .formStyle(.grouped)
-        .toggleStyle(.switch)
         .disabled(model.connectionState != .connected)
     }
 
     // MARK: - Audio tab
 
     private var audioTab: some View {
-        Form {
+        Group {
             Section {
                 Text(String(localized: "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device.", comment: "Firmware-backed settings note"))
                     .font(.footnote)
@@ -555,14 +550,12 @@ struct SettingsView: View {
             BalanceSection(model: model)
             HearingHealthSection(model: model)
         }
-        .formStyle(.grouped)
-        .toggleStyle(.switch)
     }
 
     // MARK: - About tab
 
     private var aboutTab: some View {
-        Form {
+        Group {
             aboutHeaderSection
 
             if let info = model.snapshot?.deviceInfo {
@@ -637,8 +630,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
-        .toggleStyle(.switch)
     }
 
     // MARK: - Shared section views
@@ -917,6 +908,7 @@ private struct EqualizerSection: View {
         HStack {
             Text(label)
                 .frame(width: 110, alignment: .leading)
+            Spacer()
             Slider(
                 value: Binding(
                     get: { Double(effectiveBands?[keyPath: keyPath] ?? 0) },
@@ -935,6 +927,8 @@ private struct EqualizerSection: View {
                     }
                 }
             )
+            .labelsHidden()
+            .frame(width: 170)
             Text(String(format: "%+.1f dB", current))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -1026,8 +1020,10 @@ private struct BalanceSection: View {
         let displayed = inProgress ?? Self.userValue(fromRaw: raw)
 
         Section {
-            HStack(spacing: 10) {
-                Text(verbatim: "L").foregroundStyle(.secondary)
+            HStack {
+                Text(verbatim: "L / R")
+                    .frame(width: 110, alignment: .leading)
+                Spacer()
                 Slider(
                     value: Binding(
                         get: { Double(displayed) },
@@ -1043,12 +1039,13 @@ private struct BalanceSection: View {
                     }
                 )
                 .labelsHidden()
-                Text(verbatim: "R").foregroundStyle(.secondary)
-            }
-            HStack {
+                .frame(width: 170)
                 Text(hasBalance ? Self.label(for: displayed) : "—")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .frame(width: 56, alignment: .trailing)
+            }
+            HStack {
                 Spacer()
                 Button(String(localized: "Center", comment: "Balance reset button")) {
                     inProgress = nil
@@ -1080,9 +1077,9 @@ private struct BalanceSection: View {
     }
 
     private static func label(for value: Int) -> String {
-        if value == 0 { return String(localized: "Centered", comment: "Balance centered label") }
-        if value < 0  { return String(localized: "Left") + " +\(-value)%" }
-        return String(localized: "Right") + " +\(value)%"
+        if value == 0 { return "0%" }
+        let side = value < 0 ? String(localized: "L") : String(localized: "R")
+        return "\(side) \(abs(value))%"
     }
 }
 
