@@ -599,10 +599,6 @@ private struct BatteryBar: View {
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(Color.primary.opacity(0.14))
-                    .overlay(
-                        Capsule()
-                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
-                    )
                 if percent > 0 {
                     Capsule()
                         .fill(
