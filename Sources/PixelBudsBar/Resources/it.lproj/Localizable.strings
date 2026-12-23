@@ -227,9 +227,13 @@
 "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "Queste impostazioni sono salvate nel firmware degli auricolari e non nell'app; le modifiche si sincronizzano con il dispositivo.";
 "Not connected for %d min" = "Non connesso da %d min";
 "Not connected for %d h" = "Non connesso da %d h";
-"Not connected for more than 4 h" = "Non connesso da più di 4h";
+"Not connected for more than 4 h" = "Pixel Buds non connesse da più di 4h";
 "Preset" = "Preset";
 "Shortcuts" = "Scorciatoie";
-"Charge your earbuds: left earbud at %d%%." = "Ricarica le tue cuffie: auricolare sinistro al %d%%.";
-"Charge your earbuds: right earbud at %d%%." = "Ricarica le tue cuffie: auricolare destro al %d%%.";
-"Charge your case: case at %d%%." = "Ricarica il tuo case: custodia al %d%%.";
+"Charge your earbuds: left earbud at %d%%." = "Ricarica le tue Pixel Buds, auricolare sinistro al %d%%.";
+"Charge your earbuds: right earbud at %d%%." = "Ricarica le tue Pixel Buds, auricolare destro al %d%%.";
+"Charge your case: case at %d%%." = "Ricarica le tue Pixel Buds, custodia al %d%%.";
+"Low battery indicator" = "Indicatore batteria scarica";
+"Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red." = "Scegli se mostrare un'icona batteria rossa accanto agli auricolari o colorare di rosso l'icona.";
+"Icon + battery" = "Icona + batteria";
+"Red icon" = "Icona rossa";

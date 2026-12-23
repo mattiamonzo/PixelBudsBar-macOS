@@ -58,6 +58,7 @@ private var statusItem: NSStatusItem!
     /// and connection state are visible without clicking. False starts the
     /// app silent — the icon is there, but nothing pops.
     static let autoOpenOnLaunchKey = "pixelBudsBar.autoOpenOnLaunch"
+    static let lowBatteryIconStyleKey = "pixelBudsBar.lowBatteryIconStyle"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -72,7 +73,8 @@ private var statusItem: NSStatusItem!
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "monochromeStyle") ? 1 : 0,
-                    UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
+                    UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey),
+                    (UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) == "tintRed") ? 1 : 0
                 ]
             }
             .removeDuplicates()
@@ -785,59 +787,39 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     /// handling tinting and click-inversion natively.
     private static func budsIcon(ancBadge: NSColor?, lowBattery: Bool, connected: Bool) -> NSImage? {
         guard let template = budsTemplate else { return nil }
-
-        let size = iconSize
-        let composite = NSImage(size: size, flipped: false) { rect in
-            // 1. Colorata quando connesse, attenuata quando disconnesse.
-            let tSize = template.size
-            let drawRect: NSRect
-            if tSize.width > 0 && tSize.height > 0 {
-                let scale = min(rect.width / tSize.width, rect.height / tSize.height)
-                let w = tSize.width * scale
-                let h = tSize.height * scale
-                drawRect = NSRect(
-                    x: rect.midX - w / 2,
-                    y: rect.midY - h / 2,
-                    width: w,
-                    height: h
-                )
-            } else {
-                drawRect = rect
-            }
-            (connected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.45)).setFill()
-            drawRect.fill()
-            template.draw(in: drawRect,
-                          from: .zero,
-                          operation: .destinationIn,
-                          fraction: 1.0)
-
-            // 2. Draw each badge in its own corner. The halo punch + colored
-            //    fill pattern is identical for both — only the corner differs.
-            let dotSize: CGFloat = 7
-            let inset: CGFloat = 0.5
+        let style = UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) ?? "sideBattery"
+        let useSide = lowBattery && style == "sideBattery"
+        let useRed = lowBattery && style == "tintRed"
+        let base = iconSize
+        let sideW: CGFloat = useSide ? 16 : 0
+        let total = NSSize(width: base.width + sideW, height: base.height)
+        let composite = NSImage(size: total, flipped: false) { rect in
+            let ir = NSRect(x: 0, y: 0, width: base.width, height: base.height)
+            let ts = template.size
+            let sc = (ts.width > 0 && ts.height > 0) ? min(ir.width / ts.width, ir.height / ts.height) : 1
+            let dr = (ts.width > 0 && ts.height > 0)
+                ? NSRect(x: ir.midX - ts.width*sc/2, y: ir.midY - ts.height*sc/2, width: ts.width*sc, height: ts.height*sc)
+                : ir
+            (useRed ? NSColor.systemRed : (connected ? .labelColor : NSColor.labelColor.withAlphaComponent(0.45))).setFill()
+            dr.fill()
+            template.draw(in: dr, from: .zero, operation: .destinationIn, fraction: 1.0)
             if let badge = ancBadge {
-                let dotRect = NSRect(
-                    x: rect.maxX - dotSize - inset,
-                    y: rect.minY + inset,
-                    width: dotSize,
-                    height: dotSize
-                )
-                drawBadgeDot(in: dotRect, color: badge)
+                let d: CGFloat = 7, ins: CGFloat = 0.5
+                drawBadgeDot(in: NSRect(x: ir.maxX - d - ins, y: ir.minY + ins, width: d, height: d), color: badge)
             }
-            if lowBattery {
-                let dotRect = NSRect(
-                    x: rect.maxX - dotSize - inset,
-                    y: rect.maxY - dotSize - inset,
-                    width: dotSize,
-                    height: dotSize
-                )
-                drawBadgeDot(in: dotRect, color: .systemRed)
+            if useSide {
+                let cfg = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .semibold)
+                    .applying(NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
+                if let sym = NSImage(systemSymbolName: "battery.25percent", accessibilityDescription: nil)?.withSymbolConfiguration(cfg) {
+                    let ss = sym.size
+                    let ssc = min(14 / ss.width, 11 / ss.height)
+                    let w = ss.width * ssc, h = ss.height * ssc
+                    sym.draw(in: NSRect(x: base.width + (sideW - w) / 2, y: rect.midY - h / 2, width: w, height: h), from: .zero, operation: .sourceOver, fraction: 1.0)
+                }
             }
             return true
         }
-        composite.size = size
-        // Re-render on every draw so labelColor tracks appearance changes
-        // (light/dark mode, accessibility tint) without us having to observe.
+        composite.size = total
         composite.cacheMode = .never
         composite.isTemplate = false
         return composite
@@ -855,6 +837,31 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
         color.setFill()
         NSBezierPath(ovalIn: dotRect).fill()
+    }
+
+    private static func drawLowBatteryBadge(in badgeRect: NSRect, color: NSColor) {
+        // Micro-alone stretto: stacca la batteria dal bianco del case senza bucare troppo
+        let haloRect = badgeRect.insetBy(dx: -0.7, dy: -0.7)
+        NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
+        NSBezierPath(roundedRect: haloRect, xRadius: 1.8, yRadius: 1.8).fill()
+        NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
+
+        let config = NSImage.SymbolConfiguration(pointSize: 8.0, weight: .bold)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        guard let symbol = NSImage(systemSymbolName: "battery.25percent", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return }
+
+        let sSize = symbol.size
+        let scale = min(badgeRect.width / sSize.width, badgeRect.height / sSize.height)
+        let w = sSize.width * scale
+        let h = sSize.height * scale
+        let drawRect = NSRect(
+            x: badgeRect.midX - w / 2,
+            y: badgeRect.midY - h / 2,
+            width: w,
+            height: h
+        )
+        symbol.draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1.0)
     }
 }
 

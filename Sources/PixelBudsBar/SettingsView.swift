@@ -78,6 +78,7 @@ struct SettingsView: View {
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
     @AppStorage("monochromeStyle") private var monochromeStyle = false
     @AppStorage("namingStyle") private var namingStyle = "google"
+    @AppStorage(AppDelegate.lowBatteryIconStyleKey) private var lowBatteryIconStyle = "sideBattery"
 
     @State private var needsRestart = false
     @State private var exportStatus: String? = nil
@@ -298,6 +299,17 @@ struct SettingsView: View {
                     )
                 }
                 .disabled(!showPercentInMenuBar)
+
+                Picker(selection: $lowBatteryIconStyle) {
+                    Text(String(localized: "Icon + battery")).tag("sideBattery")
+                    Text(String(localized: "Red icon")).tag("tintRed")
+                } label: {
+                    labeledRow(
+                        String(localized: "Low battery indicator"),
+                        String(localized: "Choose whether to show a red battery icon next to the earbuds or tint the earbuds icon red.")
+                    )
+                }
+                .pickerStyle(.segmented)
             }
 
             Section("Battery and notifications") {
