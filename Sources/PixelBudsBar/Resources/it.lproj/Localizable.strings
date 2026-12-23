@@ -223,3 +223,12 @@
 "Copy diagnostics to clipboard" = "Copia diagnostica negli appunti";
 "Active" = "Attivo";
 "Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed." = "Notifica quando un auricolare o la custodia scende alla soglia selezionata o sotto. Ignora ciò che è in carica. Richiede il monitoraggio in background a popover chiuso.";
+"ANC cycle mode selection must be done from the Pixel Buds app on Android." = "La selezione delle modalità del ciclo ANC deve essere effettuata dall'app Pixel Buds su Android.";
+"These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "Queste impostazioni sono salvate nel firmware degli auricolari e non nell'app; le modifiche si sincronizzano con il dispositivo.";
+"Not connected for %d min" = "Non connesso da %d min";
+"Not connected for %d h" = "Non connesso da %d h";
+"Preset" = "Preset";
+"Shortcuts" = "Scorciatoie";
+"Charge your earbuds: left earbud at %d%%." = "Ricarica le tue cuffie: auricolare sinistro al %d%%.";
+"Charge your earbuds: right earbud at %d%%." = "Ricarica le tue cuffie: auricolare destro al %d%%.";
+"Charge your case: case at %d%%." = "Ricarica il tuo case: custodia al %d%%.";

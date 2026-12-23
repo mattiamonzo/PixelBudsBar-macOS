@@ -122,7 +122,14 @@ final class BudsViewModel: ObservableObject {
     }
 
     @Published private(set) var connectionState: ConnectionState = .idle {
-        didSet { updateLiveness() }
+        didSet {
+            if connectionState == .notConnected && oldValue != .notConnected {
+                UserDefaults.standard.set(Date(), forKey: "lastDisconnectedAt")
+            } else if connectionState == .connected {
+                UserDefaults.standard.removeObject(forKey: "lastDisconnectedAt")
+            }
+            updateLiveness()
+        }
     }
 
     /// Whether the UI should present the snapshot as current. Unlike

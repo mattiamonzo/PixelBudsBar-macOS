@@ -40,6 +40,22 @@ struct BudsPopoverView: View {
     private let contentWidth: CGFloat = 312
     private let outerPadding: CGFloat = 14
 
+    private func disconnectedStatusText(at now: Date) -> String {
+        guard let since = model.snapshot?.staleSince ?? (UserDefaults.standard.object(forKey: "lastDisconnectedAt") as? Date) else {
+            return String(localized: "Not connected", comment: "Connection state label")
+        }
+        let elapsed = Int(now.timeIntervalSince(since))
+        if elapsed < 60 || elapsed >= 4 * 3600 {
+            return String(localized: "Not connected", comment: "Connection state label")
+        }
+        if elapsed < 3600 {
+            let mins = elapsed / 60
+            return String(format: String(localized: "Not connected for %d min", comment: "Disconnected duration in minutes"), mins)
+        }
+        let hours = elapsed / 3600
+        return String(format: String(localized: "Not connected for %d h", comment: "Disconnected duration in hours"), hours)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
@@ -284,9 +300,11 @@ struct BudsPopoverView: View {
                     }
                 }
             case .notConnected:
-                HStack(spacing: 4) {
-                    Circle().fill(.secondary).frame(width: 6, height: 6)
-                    Text("Not connected", comment: "Connection state label").foregroundStyle(.secondary)
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    HStack(spacing: 4) {
+                        Circle().fill(.secondary).frame(width: 6, height: 6)
+                        Text(disconnectedStatusText(at: context.date)).foregroundStyle(.secondary)
+                    }
                 }
             case .error:
                 HStack(spacing: 4) {

@@ -220,3 +220,12 @@
 "Copy diagnostics to clipboard" = "診断情報をクリップボードにコピー";
 "Active" = "アクティブ";
 "Notifies you when an earbud or the case drops to the selected threshold or below. Anything charging is skipped. Needs background monitoring while the popover is closed." = "イヤホンまたはケースが選択したしきい値以下になったときに通知します。充電中のものはスキップされます。";
+"ANC cycle mode selection must be done from the Pixel Buds app on Android." = "ANCサイクルモードの選択は、AndroidのPixel Budsアプリから行ってください。";
+"These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "これらの設定はアプリではなくイヤホン本体のファームウェアに保存され、デバイスと同期されます。";
+"Not connected for %d min" = "%d 分間未接続";
+"Not connected for %d h" = "%d 時間未接続";
+"Preset" = "プリセット";
+"Shortcuts" = "ショートカット";
+"Charge your earbuds: left earbud at %d%%." = "イヤホンを充電してください: 左イヤホンが %d%% です。";
+"Charge your earbuds: right earbud at %d%%." = "イヤホンを充電してください: 右イヤホンが %d%% です。";
+"Charge your case: case at %d%%." = "ケースを充電してください: ケースが %d%% です。";

@@ -435,6 +435,11 @@ struct SettingsView: View {
 
     private var controlsTab: some View {
         Form {
+            Section {
+                Text(String(localized: "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device.", comment: "Firmware-backed settings note"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Section("Controls") {
                 toggleRow(
                     title: String(localized: "Conversation detection"),
@@ -487,8 +492,15 @@ struct SettingsView: View {
                 Text(String(localized: "Hold Gesture"))
             } footer: {
                 Text("Long-press an earbud to trigger this action.", comment: "Hold gesture caption")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            // Temporarily disabled pending Maestro / firmware ANC cycle sync fix
+            // (firmware reports incomplete/mismatched aware/adaptive loop state).
+            // ANC cycle mode selection must be done from the Pixel Buds app on Android.
+            #if false
             Section {
                 if let loop = model.snapshot?.ancGestureLoop {
                     Toggle(String(localized: "Cancellation", comment: "ANC loop mode"), isOn: ancLoopBinding(\.active, current: loop))
@@ -504,7 +516,12 @@ struct SettingsView: View {
                 Text(String(localized: "Noise Control Cycle"))
             } footer: {
                 Text("Modes the long-press cycles through when hold gesture is set to Noise control.", comment: "ANC cycle caption")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
+            #endif
+
         }
         .formStyle(.grouped)
         .toggleStyle(.switch)
@@ -515,6 +532,11 @@ struct SettingsView: View {
 
     private var audioTab: some View {
         Form {
+            Section {
+                Text(String(localized: "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device.", comment: "Firmware-backed settings note"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             EqualizerSection(model: model)
             BalanceSection(model: model)
             HearingHealthSection(model: model)
@@ -823,6 +845,9 @@ private struct EqualizerSection: View {
             Text("Equalizer")
         } footer: {
             Text("Each band ranges from -6 dB to +6 dB.", comment: "EQ caption")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(model.connectionState != .connected)
     }
@@ -1021,6 +1046,9 @@ private struct BalanceSection: View {
             Text("Balance")
         } footer: {
             Text("Adjusts the audio balance between the left and right earbuds.", comment: "Balance caption")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .disabled(model.connectionState != .connected)
     }
@@ -1054,8 +1082,6 @@ private struct HearingHealthSection: View {
             volumeExposureToggle
         } header: {
             Text("Hearing Health")
-        } footer: {
-            Text("Saved directly to your earbuds firmware.", comment: "Hearing health footer")
         }
     }
 

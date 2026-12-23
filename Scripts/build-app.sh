@@ -36,7 +36,7 @@ DMG_PATH="$ROOT/build/PixelBudsBar.dmg"
 
 # ── 0. Pre-flight checks (warning only) ───────────────────────────────────────
 if [[ -f "$ROOT/Scripts/check-app.py" ]]; then
-    python3 "$ROOT/Scripts/check-app.py" || true
+    python3 "$ROOT/Scripts/check-app.py"
 fi
 
 # ── 1. Build ──────────────────────────────────────────────────────────────────

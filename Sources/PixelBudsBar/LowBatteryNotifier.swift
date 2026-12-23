@@ -102,11 +102,11 @@ final class LowBatteryNotifier {
                 content.title = "PixelBudsBar"
                 switch source {
                 case .left:
-                    content.body = "Ricarica le tue cuffie: auricolare sinistro al \(level)%."
+                    content.body = String(format: String(localized: "Charge your earbuds: left earbud at %d%%.", comment: "Low battery notification body - left"), level)
                 case .right:
-                    content.body = "Ricarica le tue cuffie: auricolare destro al \(level)%."
+                    content.body = String(format: String(localized: "Charge your earbuds: right earbud at %d%%.", comment: "Low battery notification body - right"), level)
                 case .case:
-                    content.body = "Ricarica il tuo case: custodia al \(level)%."
+                    content.body = String(format: String(localized: "Charge your case: case at %d%%.", comment: "Low battery notification body - case"), level)
                 }
                 content.sound = .default
                 content.threadIdentifier = "pixelBudsBar.lowBattery"
