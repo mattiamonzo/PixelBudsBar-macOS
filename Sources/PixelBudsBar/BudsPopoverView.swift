@@ -10,7 +10,6 @@ struct BudsPopoverView: View {
     @AppStorage("monochromeStyle") private var monochromeStyle = false
     @ObservedObject var model: BudsViewModel
     @AppStorage("namingStyle") private var namingStyle = "google"
-    @Namespace private var ancNamespace
     @StateObject private var spin = SpinBox()
 
     @AppStorage(AppDelegate.popoverThemeKey) private var popoverTheme = "system"
@@ -457,7 +456,6 @@ struct BudsPopoverView: View {
                                         )
                                     )
                                     .glassEffect(.regular.tint(activeColor.opacity(0.35)), in: pillShape)
-                                    .matchedGeometryEffect(id: "ancGlideBubble", in: ancNamespace)
                             } else {
                                 Color.clear
                             }
