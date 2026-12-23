@@ -227,6 +227,7 @@
 "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "Queste impostazioni sono salvate nel firmware degli auricolari e non nell'app; le modifiche si sincronizzano con il dispositivo.";
 "Not connected for %d min" = "Non connesso da %d min";
 "Not connected for %d h" = "Non connesso da %d h";
+"Not connected for more than 4 h" = "Non connesso da più di 4h";
 "Preset" = "Preset";
 "Shortcuts" = "Scorciatoie";
 "Charge your earbuds: left earbud at %d%%." = "Ricarica le tue cuffie: auricolare sinistro al %d%%.";

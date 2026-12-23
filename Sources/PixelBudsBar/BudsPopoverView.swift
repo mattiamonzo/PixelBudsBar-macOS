@@ -29,8 +29,8 @@ struct BudsPopoverView: View {
         return false
     }
 
-    private var targetWidth: CGFloat {
-        (model.snapshot != nil || isErrorState) ? (contentWidth + outerPadding * 2) : 228
+    private var targetWidth: CGFloat? {
+        (model.snapshot != nil || isErrorState) ? (contentWidth + outerPadding * 2) : nil
     }
 
     private var layoutSignature: String {
@@ -41,12 +41,20 @@ struct BudsPopoverView: View {
     private let outerPadding: CGFloat = 14
 
     private func disconnectedStatusText(at now: Date) -> String {
-        guard let since = model.snapshot?.staleSince ?? (UserDefaults.standard.object(forKey: "lastDisconnectedAt") as? Date) else {
+        if model.snapshotExpired {
+            return String(localized: "Not connected for more than 4 h", comment: "Disconnected for over 4 hours")
+        }
+        // Se non ci sono dati batteria da mostrare (snapshot == nil), solo "Non connesso".
+        guard let snap = model.snapshot else {
             return String(localized: "Not connected", comment: "Connection state label")
         }
+        let since = snap.staleSince ?? snap.updatedAt
         let elapsed = Int(now.timeIntervalSince(since))
-        if elapsed < 60 || elapsed >= 4 * 3600 {
+        if elapsed < 60 {
             return String(localized: "Not connected", comment: "Connection state label")
+        }
+        if elapsed >= 4 * 3600 {
+            return String(localized: "Not connected for more than 4 h", comment: "Disconnected for over 4 hours")
         }
         if elapsed < 3600 {
             let mins = elapsed / 60
@@ -78,7 +86,7 @@ struct BudsPopoverView: View {
             }
         }
         .padding(outerPadding)
-        .frame(width: targetWidth)
+        .frame(minWidth: targetWidth == nil ? 228 : targetWidth, maxWidth: targetWidth)
         .animation(
             .interactiveSpring(response: 0.44, dampingFraction: 0.76, blendDuration: 0.18),
             value: layoutSignature
@@ -172,9 +180,11 @@ struct BudsPopoverView: View {
 
                 statusIndicator
                     .font(.system(size: 11))
+                    .layoutPriority(1)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: targetWidth == nil ? 16 : 4)
 
             HStack(spacing: 8) {
                 let isConnected = model.showsLiveData || model.connectionState == .connected
@@ -214,7 +224,7 @@ struct BudsPopoverView: View {
             }
         }
         .padding(.horizontal, 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: targetWidth == nil ? nil : .infinity, alignment: .leading)
     }
 
     @ViewBuilder
@@ -300,11 +310,12 @@ struct BudsPopoverView: View {
                     }
                 }
             case .notConnected:
-                TimelineView(.periodic(from: .now, by: 30)) { context in
-                    HStack(spacing: 4) {
-                        Circle().fill(.secondary).frame(width: 6, height: 6)
-                        Text(disconnectedStatusText(at: context.date)).foregroundStyle(.secondary)
-                    }
+                HStack(spacing: 4) {
+                    Circle().fill(.secondary).frame(width: 6, height: 6)
+                    Text(disconnectedStatusText(at: Date()))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
             case .error:
                 HStack(spacing: 4) {

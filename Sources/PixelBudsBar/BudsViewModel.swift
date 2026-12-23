@@ -124,9 +124,12 @@ final class BudsViewModel: ObservableObject {
     @Published private(set) var connectionState: ConnectionState = .idle {
         didSet {
             if connectionState == .notConnected && oldValue != .notConnected {
-                UserDefaults.standard.set(Date(), forKey: "lastDisconnectedAt")
-            } else if connectionState == .connected {
-                UserDefaults.standard.removeObject(forKey: "lastDisconnectedAt")
+                // Se abbiamo uno snapshot batteria visibile e non ha ancora staleSince,
+                // iniziamo il timer adesso. Se snapshot è nil, non salviamo alcun timer.
+                if var s = snapshot, s.staleSince == nil {
+                    s.staleSince = Date()
+                    snapshot = s
+                }
             }
             updateLiveness()
         }
@@ -203,6 +206,7 @@ final class BudsViewModel: ObservableObject {
         }
     }
     @Published private(set) var snapshot: BudsSnapshot?
+    @Published private(set) var snapshotExpired = false
     /// Last error from an individual setting write (not a connection drop).
     /// Surfaced as a transient banner in the UI; the underlying connection
     /// stays open. Cleared on the next successful write or via `clearWriteError()`.
@@ -277,6 +281,7 @@ final class BudsViewModel: ObservableObject {
         if Date().timeIntervalSince(lastUpdate) >= Self.staleSnapshotResetThreshold {
             log.info("snapshot expired (>4h since last update) — resetting to compact empty state")
             snapshot = nil
+            snapshotExpired = true
         }
     }
 
@@ -875,6 +880,7 @@ final class BudsViewModel: ObservableObject {
             rightInEar: rt.placement.rightBudInCase ? .outOfEar : .unknown
         )
         self.snapshot = snap
+        self.snapshotExpired = false
         self.connectionState = .connected
         reacquireUntil = nil
         stuckOpenFailures = 0
