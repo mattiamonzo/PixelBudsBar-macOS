@@ -27,7 +27,6 @@ struct PixelPopoverView: View {
     let colorScheme: ColorScheme
     let monochromeStyle: Bool
     let onSelectAnc: (MaestroPw_AncState) -> Void
-    let rowsContent: AnyView
     let ancIconProvider: (String, Bool) -> AnyView
     var accentTick = 0
 
@@ -108,7 +107,7 @@ struct PixelPopoverView: View {
                 image(icon)
                     .frame(width: size, height: size)
                     .opacity(stale ? 0.6 : 1)
-                badgeView(charging: charging)
+                badgeView(charging: charging, level: value)
                     .opacity(value > 0 ? (stale ? 0.6 : 1) : 0.3)
                     .offset(y: -(ring - line) / 2)
             }
@@ -131,7 +130,7 @@ struct PixelPopoverView: View {
             .padding(line / 2)
     }
 
-    private func badgeView(charging: Bool) -> some View {
+    private func badgeView(charging: Bool, level: Int) -> some View {
         ZStack {
             Circle().fill(green)
             if charging {
@@ -144,7 +143,9 @@ struct PixelPopoverView: View {
                     RoundedRectangle(cornerRadius: 0.5).frame(width: badge * 0.17, height: badge * 0.09)
                     RoundedRectangle(cornerRadius: 1.5).frame(width: badge * 0.34, height: badge * 0.52)
                         .overlay(alignment: .top) {
-                            Rectangle().fill(green).frame(width: badge * 0.18, height: badge * 0.17).padding(.top, badge * 0.08)
+                            Rectangle().fill(green)
+                                .frame(width: badge * 0.18, height: badge * 0.36 * CGFloat(100 - level) / 100)
+                                .padding(.top, badge * 0.08)
                         }
                 }
                 .foregroundStyle(badgeIcon)
@@ -169,28 +170,36 @@ struct PixelPopoverView: View {
                 .foregroundStyle(header)
                 .padding(.horizontal, 6)
 
-            HStack(alignment: .top, spacing: 6) {
-                ForEach(modes, id: \.0) { mode, label, icon in
+            HStack(alignment: .top, spacing: 2) {
+                ForEach(Array(modes.enumerated()), id: \.element.0) { index, item in
+                    let mode = item.0
+                    let label = item.1
+                    let icon = item.2
                     let selected = snap.anc == mode
+                    // Gruppo unito come nell'app: estremi e selezionato tondi
+                    let left: CGFloat = selected || index == 0 ? 22 : 6
+                    let right: CGFloat = selected || index == modes.count - 1 ? 22 : 6
+                    let shape = UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left,
+                                                       bottomTrailingRadius: right, topTrailingRadius: right,
+                                                       style: .continuous)
                     Button {
                         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
                         onSelectAnc(mode)
                     } label: {
-                        VStack(spacing: 5) {
-                            ancIconProvider(icon, true)
-                                .foregroundStyle(pillIcon)
-                                .scaleEffect(1.35)
-                                .frame(maxWidth: 62, minHeight: 44, maxHeight: 44)
-                                .background(Capsule().fill(selected ? pillActive : pillIdle))
-                                .overlay(Capsule().strokeBorder(selected ? pillIcon.opacity(0.7) : .clear, lineWidth: 1.5))
+                        VStack(spacing: 6) {
+                            modeIcon(mode, icon)
+                                .foregroundStyle(selected ? pal.segSelectedIcon : pal.segIcon)
+                                .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+                                .background(shape.fill(selected ? pal.segSelected : pal.segIdle))
                             Text(label)
-                                .font(.system(size: 10.5, weight: selected ? .bold : .medium, design: .rounded))
-                                .foregroundStyle(textColor.opacity(selected ? 1 : 0.75))
+                                .font(.system(size: 11, weight: selected ? .bold : .medium, design: .rounded))
+                                .foregroundStyle(textColor)
                                 .multilineTextAlignment(.center)
-                                .lineLimit(2)
+                                .lineLimit(3)
                                 .minimumScaleFactor(0.8)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(height: 42)
                         }
-                        .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(PixelPressStyle())
@@ -198,6 +207,26 @@ struct PixelPopoverView: View {
             }
         }
     }
+
+    private func modeIcon(_ mode: MaestroPw_AncState, _ name: String) -> some View {
+        // L'adattiva dell'app Pixel è l'orecchio tratteggiato con una stellina
+        ancIconProvider(mode == .adaptive ? "noise_aware_24px" : name, true)
+            .scaleEffect(1.35)
+            .overlay(alignment: .topTrailing) {
+                if mode == .adaptive {
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 9, weight: .bold))
+                        .offset(x: 6, y: -5)
+                }
+            }
+    }
+}
+
+extension PixelColors {
+    var segSelected: Color { isDark ? tone(0.22, 0.80) : tone(0.85, 0.42) }
+    var segSelectedIcon: Color { isDark ? tone(0.45, 0.26) : tone(0.03, 1.0) }
+    var segIdle: Color { isDark ? tone(0.45, 0.24) : tone(0.14, 0.91) }
+    var segIcon: Color { isDark ? tone(0.22, 0.80) : tone(0.80, 0.30) }
 }
 
 struct PixelPressStyle: ButtonStyle {

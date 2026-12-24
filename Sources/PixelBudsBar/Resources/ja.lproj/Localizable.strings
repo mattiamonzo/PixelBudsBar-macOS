@@ -265,3 +265,4 @@
 "Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "ポップオーバーを閉じている間もBluetooth接続を維持し、バッテリー残量低下の通知を受け取れるようにします。";
 "Noise cancel" = "ノイズキャンセリング";
 "Adaptive mode" = "アダプティブ";
+"Popover style" = "パネルのスタイル";

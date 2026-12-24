@@ -73,7 +73,15 @@ struct BudsPopoverView: View {
 
             if let snap = model.snapshot {
                 let live = model.showsLiveData
-                if namingStyle == "apple" {
+                if namingStyle == "apple2" {
+                    AirStylePopoverView(
+                        snap: snap,
+                        live: live,
+                        showConversation: showConversationDetectionButton,
+                        onSelectAnc: { mode in ancBinding(snap).wrappedValue = mode },
+                        onConversation: { model.setConversationDetection($0) }
+                    )
+                } else if namingStyle.hasPrefix("apple") {
                     VStack(alignment: .leading, spacing: 12) {
                         batteryRows(snap, live: live)
                         if live && !snap.bothInCase {
@@ -87,7 +95,6 @@ struct BudsPopoverView: View {
                         colorScheme: colorScheme,
                         monochromeStyle: monochromeStyle,
                         onSelectAnc: { mode in ancBinding(snap).wrappedValue = mode },
-                        rowsContent: AnyView(batteryRows(snap, live: live)),
                         ancIconProvider: { name, isSvg in AnyView(ancIcon(name: name, isCustomSvg: isSvg)) },
                         accentTick: accentTick
                     )
@@ -155,7 +162,7 @@ struct BudsPopoverView: View {
 
             HStack(spacing: 8) {
                 let isConnected = model.showsLiveData || model.connectionState == .connected
-                if showConversationDetectionButton && isConnected {
+                if showConversationDetectionButton && isConnected && namingStyle != "apple2" {
                     let convOn = model.snapshot?.conversationDetection ?? false
                     headerCircleButton(
                         systemName: "person.wave.2",
@@ -205,7 +212,7 @@ struct BudsPopoverView: View {
         isEnabled: Bool = true,
         action: @escaping () -> Void
     ) -> some View {
-        let pixel = namingStyle != "apple"
+        let pixel = !namingStyle.hasPrefix("apple")
         let pal = PixelColors(isDark: colorScheme == .dark)
         let icon = ZStack {
             Image(systemName: systemName)
@@ -269,7 +276,7 @@ struct BudsPopoverView: View {
             case .connected:
                 HStack(spacing: 4) {
                     Circle().fill(.green).frame(width: 6, height: 6)
-                    Text(namingStyle == "apple" ? String(localized: "Connected", comment: "Connection state label") : String(localized: "Active", comment: "Connection state label"))
+                    Text(namingStyle.hasPrefix("apple") ? String(localized: "Connected", comment: "Connection state label") : String(localized: "Active", comment: "Connection state label"))
                 .contentTransition(.opacity)
                 .animation(.spring(response: 0.32, dampingFraction: 0.76), value: namingStyle)
                 .foregroundStyle(.secondary)
@@ -322,40 +329,6 @@ struct BudsPopoverView: View {
         .frame(width: 280, alignment: .leading)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
-
-    private struct PixelPalette {
-        let isApple: Bool
-        let colorScheme: ColorScheme
-        let monochrome: Bool
-
-        var surfaceContainer: Color {
-            colorScheme == .dark
-                ? Color(red: 0x1E/255, green: 0x20/255, blue: 0x25/255)
-                : Color(red: 0xF0/255, green: 0xF4/255, blue: 0xF9/255)
-        }
-        var surfaceHigh: Color {
-            colorScheme == .dark
-                ? Color(red: 0x2A/255, green: 0x2E/255, blue: 0x37/255)
-                : Color(red: 0xE3/255, green: 0xE8/255, blue: 0xF1/255)
-        }
-        var selectedBg: Color {
-            if monochrome { return Color.accentColor }
-            return colorScheme == .dark
-                ? Color(red: 0x00/255, green: 0x4A/255, blue: 0x77/255)
-                : Color(red: 0xD3/255, green: 0xE3/255, blue: 0xFD/255)
-        }
-        var selectedFg: Color {
-            if monochrome || isApple { return Color.white }
-            return colorScheme == .dark
-                ? Color(red: 0xC2/255, green: 0xE7/255, blue: 0xFF/255)
-                : Color(red: 0x04/255, green: 0x1E/255, blue: 0x49/255)
-        }
-    }
-
-    private var pixelPalette: PixelPalette {
-        PixelPalette(isApple: namingStyle == "apple", colorScheme: colorScheme, monochrome: monochromeStyle)
-    }
-
 
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
         let anyBolt = snap.leftCharging || snap.rightCharging || snap.caseCharging || snap.leftInCase || snap.rightInCase
@@ -412,21 +385,7 @@ struct BudsPopoverView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity)
-        .background {
-            let pal = pixelPalette
-            if pal.isApple {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(.clear)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-            } else {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(pal.surfaceContainer)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(pal.surfaceHigh, lineWidth: 1)
-                    )
-            }
-        }
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
 
@@ -449,33 +408,24 @@ struct BudsPopoverView: View {
 
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
         let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
-            let isApple = (namingStyle == "apple")
             var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
-                (.active, isApple ? LocalizedStringKey("ANC") : LocalizedStringKey("Noise cancel"), isApple ? "waveform.circle.fill" : "noise_control_on_24px", .blue),
-                (.off, isApple ? LocalizedStringKey("Off (Apple)") : LocalizedStringKey("Off"), isApple ? "circle.slash" : "noise_control_off_24px", .gray.opacity(0.9)),
+                (.active, "ANC", "waveform.circle.fill", .blue),
+                (.off, "Off (Apple)", "circle.slash", .gray.opacity(0.9)),
             ]
             if snap.supportsAdaptiveAnc {
-                list.append((.adaptive, isApple ? LocalizedStringKey("Adaptive") : LocalizedStringKey("Adaptive mode"), isApple ? "sparkles" : "ear_sound_24px", .purple))
+                list.append((.adaptive, "Adaptive", "sparkles", .purple))
             }
-            list.append((.aware, "Transparency", isApple ? "ear" : "noise_aware_24px", .green))
+            list.append((.aware, "Transparency", "ear", .green))
             return list
         }()
 
 
-        let pillShape = RoundedRectangle(cornerRadius: namingStyle == "apple" ? 13 : 23, style: .continuous)
+        let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
-        let activeColor: Color = {
-            if monochromeStyle { return Color.accentColor }
-            if namingStyle != "apple" {
-                return colorScheme == .dark
-                    ? Color(red: 0x00/255, green: 0x4A/255, blue: 0x77/255)
-                    : Color(red: 0xD3/255, green: 0xE3/255, blue: 0xFD/255)
-            }
-            return modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue
-        }()
+        let activeColor = monochromeStyle ? Color.accentColor : (modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue)
 
         return VStack(alignment: .leading, spacing: 6) {
-            Text(namingStyle == "apple" ? String(localized: "Noise Control", comment: "ANC section header (Apple style)") : String(localized: "Active Noise Control", comment: "ANC section header (Google style)"))
+            Text(namingStyle.hasPrefix("apple") ? String(localized: "Noise Control", comment: "ANC section header (Apple style)") : String(localized: "Active Noise Control", comment: "ANC section header (Google style)"))
                 .contentTransition(.opacity)
                 .animation(.spring(response: 0.32, dampingFraction: 0.76), value: namingStyle)
                 .font(.system(size: 13, weight: .semibold))
@@ -505,7 +455,8 @@ struct BudsPopoverView: View {
                                 ancBinding(snap).wrappedValue = mode
                             } label: {
                                 VStack(spacing: 2) {
-                                    ancIcon(name: symbol, isCustomSvg: symbol.hasSuffix("_24px"))
+                                    Image(systemName: symbol)
+                                        .font(.system(size: 14, weight: .medium))
                                         .frame(height: 18)
                                     Text(label)
                                         .font(.system(size: 10, weight: .medium))
@@ -516,11 +467,7 @@ struct BudsPopoverView: View {
                                 .frame(width: segWidth, height: 46)
                                 .foregroundStyle(
                                     isSelected
-                                        ? (namingStyle == "apple" || monochromeStyle
-                                            ? Color.white
-                                            : (colorScheme == .dark
-                                                ? Color(red: 0xC2/255, green: 0xE7/255, blue: 0xFF/255)
-                                                : Color(red: 0x04/255, green: 0x1E/255, blue: 0x49/255)))
+                                        ? Color.white
                                         : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.78))
                                 )
                                 .scaleEffect(isSelected ? 1.01 : 1.0)
@@ -665,7 +612,7 @@ private struct LiquidGlassModifier: ViewModifier {
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: 23, style: .continuous)
         let _ = accentTick
-        if namingStyle == "apple" {
+        if namingStyle.hasPrefix("apple") {
             content
                 .environment(\.colorScheme, effectiveScheme)
                 .glassEffect(.regular, in: shape)
