@@ -204,8 +204,7 @@
 "Record Shortcut" = "Record Shortcut";
 "Reset Bluetooth link" = "Reset Bluetooth link";
 "Toggle conversation detection" = "Toggle conversation detection";
-"Couldn't update this setting on the buds. Try again in a moment." = "Couldn't update this setting on the buds. Try again in a moment.";
-
+"Couldn't update this setting on the buds. Try again in a moment." = "Make sure the earbuds are worn and try again.";
 // Added translations
 "Control naming style" = "Control naming style";
 "Restart now" = "Restart now";
@@ -270,3 +269,4 @@
 "Switches to Transparency and pauses media when you speak." = "Switches to Transparency and pauses media when you speak.";
 "Tap, swipe and hold gestures on the earbuds." = "Tap, swipe and hold gestures on the earbuds.";
 "Could not connect after %d attempts" = "Could not connect after %d attempts";
+"Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire.";

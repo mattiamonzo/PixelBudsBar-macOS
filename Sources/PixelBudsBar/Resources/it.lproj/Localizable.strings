@@ -200,8 +200,7 @@
 "Record Shortcut" = "Registra scorciatoia";
 "Reset Bluetooth link" = "Reimposta collegamento Bluetooth";
 "Toggle conversation detection" = "Attiva/disattiva rilevamento conversazioni";
-"Couldn't update this setting on the buds. Try again in a moment." = "Impossibile aggiornare questa impostazione sugli auricolari. Riprova tra un attimo.";
-
+"Couldn't update this setting on the buds. Try again in a moment." = "Assicurati di indossare gli auricolari e riprova.";
 // Added translations
 "Control naming style" = "Stile nomi controlli";
 "Restart now" = "Riavvia ora";
@@ -266,3 +265,4 @@
 "Switches to Transparency and pauses media when you speak." = "Passa alla modalità Trasparenza e mette in pausa quando parli.";
 "Tap, swipe and hold gestures on the earbuds." = "Gesti di tocco, scorrimento e pressione prolungata sugli auricolari.";
 "Could not connect after %d attempts" = "Connessione non riuscita dopo %d tentativi";
+"Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "Mantiene attivo il collegamento Bluetooth anche a popover chiuso per inviare le notifiche di batteria scarica.";

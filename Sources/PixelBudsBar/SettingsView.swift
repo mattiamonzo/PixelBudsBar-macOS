@@ -183,10 +183,15 @@ struct SettingsView: View {
         }
 
         Section("Battery and notifications") {
-            Toggle("Background battery monitoring", isOn: Binding(
-                get: { model.backgroundMonitoringEnabled },
-                set: { model.setBackgroundMonitoring($0) }
-            ))
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle("Background battery monitoring", isOn: Binding(
+                    get: { model.backgroundMonitoringEnabled },
+                    set: { model.setBackgroundMonitoring($0) }
+                ))
+                Text("Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Toggle("Low battery notifications", isOn: $lowBatteryNotificationsEnabled)
             let sortedThresholds = LowBatteryNotifier.thresholdOptions.sorted()
             if sortedThresholds.count <= 3 {
@@ -300,8 +305,20 @@ struct SettingsView: View {
         Section("Diagnostics") {
             LabeledContent("Version", value: appVersionString)
             Button("Copy diagnostics to clipboard") {
+                var lines = [
+                    "Pixel Buds Bar \(appVersionString)",
+                    "Connection: \(model.connectionState)",
+                ]
+                if let snap = model.snapshot {
+                    if !snap.deviceName.isEmpty { lines.append("Device: \(snap.deviceName)") }
+                    if let info = snap.deviceInfo {
+                        if !info.firmwareLeft.isEmpty { lines.append("FW Left: \(info.firmwareLeft)") }
+                        if !info.firmwareRight.isEmpty { lines.append("FW Right: \(info.firmwareRight)") }
+                        if !info.firmwareCase.isEmpty { lines.append("FW Case: \(info.firmwareCase)") }
+                    }
+                }
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString("Pixel Buds Bar \(appVersionString)\nConnection: \(model.connectionState)\n", forType: .string)
+                NSPasteboard.general.setString(lines.joined(separator: "\n") + "\n", forType: .string)
                 exportStatus = String(localized: "Diagnostics copied to clipboard.")
             }
             if let exportStatus { Text(exportStatus).font(.caption).foregroundStyle(.secondary) }

@@ -181,8 +181,7 @@
 "System" = "Système";
 "The Mac's Bluetooth channel to the buds is stuck" = "Le canal Bluetooth du Mac vers les écouteurs est bloqué";
 "Toggle conversation detection" = "Activer/désactiver la détection de conversation";
-"Couldn't update this setting on the buds. Try again in a moment." = "Impossible de mettre à jour ce réglage sur les écouteurs. Réessayez dans un instant.";
-
+"Couldn't update this setting on the buds. Try again in a moment." = "Assurez-vous de porter les écouteurs et réessayez.";
 // Added translations
 "%lld%% remaining — consider charging soon." = "%lld%% restants — pensez à recharger.";
 "App and diagnostics" = "App et diagnostic";
@@ -263,3 +262,4 @@
 "Switches to Transparency and pauses media when you speak." = "Passe en mode Transparence et met en pause lorsque vous parlez.";
 "Tap, swipe and hold gestures on the earbuds." = "Gestes de toucher, balayage et appui long sur les écouteurs.";
 "Could not connect after %d attempts" = "Échec de la connexion après %d tentatives";
+"Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "Maintient la connexion Bluetooth active lorsque le popover est fermé afin de permettre l'envoi des notifications de batterie faible.";

@@ -143,10 +143,10 @@ struct BudsPopoverView: View {
                         systemName: "person.wave.2",
                         help: String(localized: "Conversation detection"),
                         rotation: 0,
-                        tint: !isConnected ? Color.secondary.opacity(0.45) : (convOn ? (monochromeStyle ? .primary : .accentColor) : .primary),
-                        isActive: isConnected && convOn,
-                        showSlash: isConnected && !convOn,
-                        isEnabled: isConnected
+                        tint: convOn ? (monochromeStyle ? .primary : .accentColor) : .primary,
+                        isActive: convOn,
+                        showSlash: !convOn,
+                        isEnabled: true
                     ) {
                         model.setConversationDetection(!convOn)
                     }

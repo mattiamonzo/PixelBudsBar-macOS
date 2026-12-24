@@ -181,8 +181,7 @@
 "System" = "システム";
 "The Mac's Bluetooth channel to the buds is stuck" = "MacからイヤホンへのBluetoothチャネルが停止しています";
 "Toggle conversation detection" = "会話検出を切り替え";
-"Couldn't update this setting on the buds. Try again in a moment." = "イヤホンでこの設定を更新できませんでした。しばらくしてから再試行してください。";
-
+"Couldn't update this setting on the buds. Try again in a moment." = "イヤホンを装着して、もう一度お試しください。";
 // Added translations
 "%lld%% remaining — consider charging soon." = "残り %lld%% — まもなく充電をおすすめします。";
 "App and diagnostics" = "アプリと診断";
@@ -263,3 +262,4 @@
 "Switches to Transparency and pauses media when you speak." = "話し始めると外音取り込みに切り替えて一時停止します。";
 "Tap, swipe and hold gestures on the earbuds." = "イヤホンのタップ、スワイプ、長押しジェスチャー。";
 "Could not connect after %d attempts" = "%d回試行しましたが接続できませんでした";
+"Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "ポップオーバーを閉じている間もBluetooth接続を維持し、バッテリー残量低下の通知を受け取れるようにします。";
