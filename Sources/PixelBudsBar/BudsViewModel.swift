@@ -4,124 +4,12 @@ import SwiftUI
 import IOBluetooth
 import MaestroIOBluetooth
 
-private let log = Logger(subsystem: "com.kshmlg.PixelBudsBar", category: "session")
+let budsLog = Logger(subsystem: "com.kshmlg.PixelBudsBar", category: "session")
 
 @MainActor
 final class BudsViewModel: ObservableObject {
-    enum ConnectionState: Equatable {
-        case idle
-        case connecting
-        case connected
-        /// macOS has no link to the buds (asleep in the case, or in use on
-        /// another device). We wait for macOS to connect them rather than
-        /// paging them ourselves.
-        case notConnected
-        case error(String)
-    }
 
-    struct BudsSnapshot: Equatable {
-        var updatedAt: Date
-        var leftBattery: Int32
-        var leftCharging: Bool
-        var rightBattery: Int32
-        var rightCharging: Bool
-        var caseBattery: Int32
-        var caseChargingKnown: Bool
-        var caseCharging: Bool
-        var leftInCase: Bool
-        var rightInCase: Bool
-        var anc: MaestroPw_AncState
-        var deviceName: String
-        var supportsAdaptiveAnc: Bool
-        /// Optional bools: `nil` means we never managed to read the current
-        /// value (read may fail on certain firmwares with server status 2).
-        /// Writes still work; the UI shows the toggle as indeterminate.
-        var conversationDetection: Bool?
-        var multipoint: Bool?
-        var touchControls: Bool?
-        /// Long-press action per ear (ANC control vs Assistant) and which ANC
-        /// modes the long-press cycles through. Both `nil` until the initial
-        /// read completes.
-        var gestureControl: MaestroPw_GestureControl?
-        var ancGestureLoop: MaestroPw_AncrGestureLoop?
-        /// Pause-when-removed feature. `nil` until read.
-        var onHeadDetection: Bool?
-        /// "Volume EQ": firmware auto-tweaks the response curve based on level.
-        var volumeEqEnabled: Bool?
-        /// 5-band parametric EQ (-6…+6 dB per band). `nil` until read.
-        var eq: MaestroPw_EqBands?
-        /// The named preset that matches the current EQ bands, or `nil` when
-        /// the user has a custom (non-matching) configuration or EQ hasn't
-        /// loaded yet. Recomputed whenever `eq` changes.
-        var eqPreset: EqPreset? { eq.flatMap { EqPreset.match($0) } }
-        /// L/R volume balance in the wire format: 0…200 where parity encodes
-        /// which side is louder (even = left bias, odd = right bias).
-        var volumeAsymmetry: Int32?
-        /// Sums both channels to mono so a single bud carries the full mix.
-        var monoAudio: Bool?
-        /// Warns after prolonged loud listening (hearing health).
-        /// `nil` until the initial read completes (may fail on older firmware).
-        var volumeExposureNotifications: Bool?
-        /// Increases touch-sensor sensitivity — useful when wearing gloves.
-        /// Proto field is Int32; we surface it as Bool (0 = off, non-zero = on).
-        /// `nil` until the initial read completes.
-        var ottsMode: Bool?
-        /// Read-once metadata about the device: firmware versions + serial
-        /// numbers per bud and the case. `nil` until the initial reads succeed
-        /// (these don't change during a session so we never re-fetch).
-        var deviceInfo: DeviceInfo?
-        /// Active A2DP codec label derived from CoreAudio stream format.
-        /// `nil` while the probe hasn't completed or the codec can't be determined
-        /// (hide the label rather than showing "Unknown"). Updated once per session
-        /// shortly after the connection is established.
-        var activeCodec: String?
-
-        /// Whether each bud is physically in the user's ear, as synthesised from
-        /// proximity-sensor edge events streamed by `SubscribeToOobeActions`.
-        /// Starts `.unknown` (no event yet received) or `.outOfEar` (if the bud
-        /// is in the case at connect time). Transitions to `.inEar` / `.outOfEar`
-        /// on ON_HEAD / OFF_HEAD events respectively.
-        /// Reverts to `.outOfEar` whenever placement reports the bud is in the case.
-        var leftInEar: InEarState = .unknown
-        var rightInEar: InEarState = .unknown
-
-        /// Closing the case lid puts docked buds (and the case) to sleep: they
-        /// stop reporting and read back as 0% / unknown. Rather than show 0% or
-        /// hide the case, we keep the last level we heard and flag it stale.
-        /// Cleared as soon as that source reports again.
-        var leftStale = false
-        var rightStale = false
-        var caseStale = false
-        /// When the most recent stale period began (the lid closing).
-        var staleSince: Date?
-        var anyStale: Bool { leftStale || rightStale || caseStale }
-
-        /// True when both buds are reported sitting in the case. In this state
-        /// the firmware rejects practically every settings write (status 9 /
-        /// FAILED_PRECONDITION), so the UI surfaces a banner and grays out
-        /// the most affected control (ANC picker).
-        var bothInCase: Bool { leftInCase && rightInCase }
-    }
-
-    /// Physical wearing state of a single earbud, synthesised from OOBE action events.
-    /// `unknown` means no event has arrived yet — the bud is out of the case but
-    /// we haven't observed the user putting it in or taking it out.
-    enum InEarState: Equatable {
-        case unknown
-        case inEar
-        case outOfEar
-    }
-
-    struct DeviceInfo: Equatable {
-        var firmwareLeft: String
-        var firmwareRight: String
-        var firmwareCase: String
-        var serialLeft: String
-        var serialRight: String
-        var serialCase: String
-    }
-
-    @Published private(set) var connectionState: ConnectionState = .idle {
+    @Published var connectionState: ConnectionState = .idle {
         didSet {
             if connectionState == .notConnected && oldValue != .notConnected {
                 // Se abbiamo uno snapshot batteria visibile e non ha ancora staleSince,
@@ -169,10 +57,10 @@ final class BudsViewModel: ObservableObject {
     /// session loop page the buds straight back.
     func resetBluetoothLink() {
         guard let device = MaestroChannelOpener.findFirstPairedBuds() else { return }
-        log.info("resetBluetoothLink: closing the baseband link")
+        budsLog.info("resetBluetoothLink: closing the baseband link")
         let result = device.closeConnection()
         if result != kIOReturnSuccess {
-            log.error("resetBluetoothLink: closeConnection returned \(ioReturnString(result), privacy: .public)")
+            budsLog.error("resetBluetoothLink: closeConnection returned \(ioReturnString(result), privacy: .public)")
         }
         stuckOpenFailures = 0
         linkStuck = false
@@ -205,12 +93,12 @@ final class BudsViewModel: ObservableObject {
             if showsLiveData { showsLiveData = false }
         }
     }
-    @Published private(set) var snapshot: BudsSnapshot?
+    @Published var snapshot: BudsSnapshot?
     @Published private(set) var snapshotExpired = false
     /// Last error from an individual setting write (not a connection drop).
     /// Surfaced as a transient banner in the UI; the underlying connection
     /// stays open. Cleared on the next successful write or via `clearWriteError()`.
-    @Published private(set) var lastWriteError: String?
+    @Published var lastWriteError: String?
     /// When true, the AppDelegate has asked us to keep the session alive
     /// even with no UI on screen — needed for low-battery alerts. Backed by
     /// UserDefaults so the choice survives relaunch. Mutated via
@@ -221,21 +109,21 @@ final class BudsViewModel: ObservableObject {
     private static let staleSnapshotResetThreshold: TimeInterval = 4 * 3600
 
     private var liveTask: Task<Void, Never>?
-    private var connection: BudsConnection?
+    var connection: BudsConnection?
     /// Tracks the previous session's teardown so a fast reopen waits for the
     /// old RFCOMM channel to actually release before trying to open a new one.
     private var pendingClose: Task<Void, Never>?
     /// Set when a write triggered a forced reconnect. The next successful
     /// connection clears `lastWriteError` so the user doesn't have to dismiss
     /// the "Reconnecting…" banner manually.
-    private var clearWriteErrorOnReconnect = false
+    var clearWriteErrorOnReconnect = false
     /// How many transport-level write errors we've seen in a row without an
     /// intervening successful operation. We tolerate the first few (the buds
     /// often hiccup briefly when a bud transitions in/out of the case while
     /// the user is clicking) and only force a reconnect once the failures
     /// look persistent. Reset on any successful write or server reply.
-    private var consecutiveTransportErrors = 0
-    private static let forceReconnectAfterTransportErrors = 4
+    var consecutiveTransportErrors = 0
+    static let forceReconnectAfterTransportErrors = 4
 
     /// Counts how many UI surfaces (popover, settings window, …) currently
     /// hold the connection. We open the connection on 0→1 and tear it down
@@ -265,7 +153,7 @@ final class BudsViewModel: ObservableObject {
               connectionState != .connected,
               let lastUpdate = snapshot?.updatedAt else { return }
         if Date().timeIntervalSince(lastUpdate) >= Self.staleSnapshotResetThreshold {
-            log.info("snapshot expired (>4h since last update) — resetting to compact empty state")
+            budsLog.info("snapshot expired (>4h since last update) — resetting to compact empty state")
             snapshot = nil
             snapshotExpired = true
         }
@@ -345,13 +233,13 @@ final class BudsViewModel: ObservableObject {
     /// monitoring off); there's nothing to reconnect to in that case.
     func forceReconnect() {
         guard consumerCount > 0 else {
-            log.info("forceReconnect: ignored — no active consumer")
+            budsLog.info("forceReconnect: ignored — no active consumer")
             return
         }
         // A Reconnect click is permission to go and get the buds, even if
         // macOS has dropped them.
         openReacquireWindow()
-        log.info("forceReconnect: tearing down current session and restarting")
+        budsLog.info("forceReconnect: tearing down current session and restarting")
 
         // Capture the live task and connection BEFORE cancelling, so the new
         // session waits for the old one to fully exit and clean up its adapter.
@@ -378,259 +266,6 @@ final class BudsViewModel: ObservableObject {
         liveTask = Task { [weak self] in
             await self?.runLiveSession()
         }
-    }
-
-    func setAnc(_ state: MaestroPw_AncState) {
-        // Shared write path, so ANC also gets the other-bud fallback.
-        writeSetting(
-            label: "Noise Control",
-            write: { try await $0.setAncState(state) },
-            update: { $0.anc = state }
-        )
-    }
-
-    /// Dismiss the current write-error banner. Called from the UI's close button.
-    func clearWriteError() {
-        lastWriteError = nil
-    }
-
-    /// Translates RPC errors that have predictable user-facing causes into
-    /// short actionable hints. Falls back to the raw error string for anything
-    /// we don't know how to phrase. The two cases worth special-casing:
-    /// Returns a short, user-facing message for write/connection failures.
-    /// Connection errors prompt a Bluetooth toggle; setting write failures
-    /// intentionally return a concise generic retry hint.
-    static func friendlyWriteError(label: String, error: Error) -> String {
-        if label == "connection" {
-            return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
-        }
-        return String(localized: "Couldn't update this setting on the buds. Try again in a moment.")
-    }
-
-    func setConversationDetection(_ enabled: Bool) {
-        writeSetting(label: "conversation detection",
-                     write: { try await $0.setSpeechDetection(enabled) },
-                     update: { $0.conversationDetection = enabled })
-    }
-
-    func setMultipoint(_ enabled: Bool) {
-        writeSetting(label: "multipoint",
-                     write: { try await $0.setMultipointEnabled(enabled) },
-                     update: { $0.multipoint = enabled })
-    }
-
-    func setTouchControls(_ enabled: Bool) {
-        writeSetting(label: "touch controls",
-                     write: { try await $0.setGestureEnabled(enabled) },
-                     update: { $0.touchControls = enabled })
-    }
-
-    /// Full GestureControl (both ears) must be written together — there's no
-    /// per-ear write. The SettingsView mutates the snapshot's copy and hands
-    /// us the new value.
-    func setGestureControl(_ control: MaestroPw_GestureControl) {
-        writeSetting(label: "hold gesture",
-                     write: { try await $0.setGestureControl(control) },
-                     update: { $0.gestureControl = control })
-    }
-
-    func setAncGestureLoop(_ loop: MaestroPw_AncrGestureLoop) {
-        writeSetting(label: "ANC cycle modes",
-                     write: { try await $0.setAncrGestureLoop(loop) },
-                     update: { $0.ancGestureLoop = loop })
-    }
-
-    func setOnHeadDetection(_ enabled: Bool) {
-        writeSetting(label: "on-head detection",
-                     write: { try await $0.setOnHeadDetection(enabled) },
-                     update: { $0.onHeadDetection = enabled })
-    }
-
-    func setVolumeEqEnabled(_ enabled: Bool) {
-        writeSetting(label: "volume-adaptive EQ",
-                     write: { try await $0.setVolumeEqEnabled(enabled) },
-                     update: { $0.volumeEqEnabled = enabled })
-    }
-
-    func setEq(_ bands: MaestroPw_EqBands) {
-        writeSetting(label: "equalizer",
-                     write: { try await $0.setCurrentUserEq(bands) },
-                     update: { $0.eq = bands })
-    }
-
-    /// Convenience wrapper that applies all five bands of a named preset at once.
-    /// Delegates entirely to `setEq` so optimistic UI patch and firmware echo
-    /// rollback reuse the same code path.
-    func setEqPreset(_ preset: EqPreset) {
-        setEq(preset.bands)
-    }
-
-    /// `raw` is the wire-format value (0…200, even=left bias / odd=right bias).
-    /// The SettingsView slider converts a -100…+99 user value to this raw form.
-    func setVolumeAsymmetry(_ raw: Int32) {
-        writeSetting(label: "balance",
-                     write: { try await $0.setVolumeAsymmetry(raw) },
-                     update: { $0.volumeAsymmetry = raw })
-    }
-
-    func setMonoAudio(_ enabled: Bool) {
-        writeSetting(label: "mono audio",
-                     write: { try await $0.setSumToMono(enabled) },
-                     update: { $0.monoAudio = enabled })
-    }
-
-    func setVolumeExposureNotifications(_ enabled: Bool) {
-        writeSetting(label: "volume exposure notifications",
-                     write: { try await $0.setVolumeExposureNotifications(enabled) },
-                     update: { $0.volumeExposureNotifications = enabled })
-    }
-
-    // NOTE: setOttsMode is intentionally absent. Writing ALLEGRO_OTTS_MODE
-    // causes the buds to drop the RFCOMM connection instead of returning a
-    // proper error. The read works fine so we keep ottsMode in the snapshot
-    // for future use, but the toggle is hidden from the UI until we understand
-    // the correct write semantics.
-
-    /// Common path: write a single setting and patch the snapshot.
-    /// `write` performs the RPC; `update` applies the optimistic UI change.
-    /// Transport-level failures (RFCOMM writeSync timeout / channel dead) are
-    /// routed through `handleWriteError` which also forces a reconnect.
-    private func writeSetting(
-        label: String,
-        write: @escaping (MaestroService) async throws -> Void,
-        update: @escaping (inout BudsSnapshot) -> Void
-    ) {
-        guard connection != nil else { return }
-        let skipRetry = snapshot?.bothInCase ?? false
-        Task { [weak self] in
-            do {
-                do {
-                    try await Self.writeWithTransientRetry(label: label, skipRetry: skipRetry) {
-                        guard let currentService = self?.connection?.service else { return }
-                        try await write(currentService)
-                    }
-                } catch {
-                    guard let conn = self?.connection,
-                          let altChannel = MaestroChannel.alternativeBudChannel(for: conn.service.channel) else {
-                        throw error
-                    }
-                    
-                    log.info("Write failed on channel \(conn.service.channel) with error: \(error, privacy: .public). Trying alternative bud channel \(altChannel)…")
-                    
-                    let altService = MaestroService(connection: conn.connection, channel: altChannel)
-                    
-                    // Warm up the cold alternative channel with a quick, harmless query before writing
-                    _ = try? await altService.getSoftwareInfo()
-                    
-                    try await Self.writeWithTransientRetry(label: label, skipRetry: skipRetry) {
-                        try await write(altService)
-                    }
-                    
-                    await MainActor.run {
-                        self?.connection?.updateService(channel: altChannel)
-                        log.info("Successfully switched active channel to \(altChannel)")
-                    }
-                }
-                
-                await MainActor.run {
-                    guard var s = self?.snapshot else { return }
-                    update(&s)
-                    s.updatedAt = Date()
-                    self?.snapshot = s
-                    self?.lastWriteError = nil
-                    self?.consecutiveTransportErrors = 0
-                }
-            } catch {
-                await MainActor.run {
-                    self?.handleWriteError(error, label: label)
-                }
-            }
-        }
-    }
-
-    /// Some `FAILED_PRECONDITION` (9) and `UNAVAILABLE` (14) replies from the
-    /// firmware are transient — the buds emit them when they aren't quite
-    /// ready to apply a setting (notably, the very first user click after a
-    /// session warms up tends to get rejected even with the buds worn). One
-    /// brief retry catches those without bothering the user. We skip the
-    /// retry when both buds are docked, because then status 9 is the
-    /// firmware's correct, persistent answer and another attempt would just
-    /// delay the inevitable error.
-    private static func writeWithTransientRetry(
-        label: String,
-        skipRetry: Bool,
-        write: @escaping () async throws -> Void
-    ) async throws {
-        do {
-            try await write()
-        } catch {
-            guard !skipRetry, Self.isTransientServerError(error) else { throw error }
-            log.info("transient '\(label, privacy: .public)' rejection — retrying once: \(error, privacy: .public)")
-            try? await Task.sleep(nanoseconds: 400_000_000)
-            try await write()
-        }
-    }
-
-    private static func isTransientServerError(_ error: Error) -> Bool {
-        guard let rpc = error as? RpcError,
-              case .serverError(let status) = rpc else { return false }
-        return status == 9 || status == 14
-    }
-
-    /// Routes a write error.
-    ///
-    /// Transport-level failures (writeSync IOReturn errors, `.transportClosed`)
-    /// USED to immediately force a reconnect on the theory that a failed write
-    /// meant the link was dead. In practice the buds also reject writes during
-    /// brief state transitions — putting a bud in the case while a setting
-    /// click is in flight, for example — and the firmware then refuses our
-    /// reconnect attempts for an extended window, leaving the app stuck in an
-    /// infinite "Reconnecting…" loop until the user quits and relaunches.
-    ///
-    /// New behaviour: surface a "try again" banner and keep the session alive.
-    /// Only force a reconnect once we've seen several transport errors in a
-    /// row with nothing successful in between, which is the actual signature
-    /// of a dead link. The natural inbound-stream death in `runOneSession`
-    /// still handles the case where the RFCOMM channel really has closed.
-    ///
-    /// Server-level RPC rejections (status 9, 12, …) leave the connection
-    /// intact; those are per-write policy errors, not link failures, and they
-    /// also reset the transport-error counter because a server reply proves
-    /// the link is round-tripping.
-    private func handleWriteError(_ error: Error, label: String) {
-        if Self.isTransportError(error) {
-            consecutiveTransportErrors += 1
-            log.error("write '\(label, privacy: .public)' transport error #\(self.consecutiveTransportErrors): \(error, privacy: .public)")
-            if consecutiveTransportErrors >= Self.forceReconnectAfterTransportErrors {
-                log.error("persistent transport errors — forcing reconnect")
-                lastWriteError = String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
-                clearWriteErrorOnReconnect = true
-                connectionState = .connecting
-                consecutiveTransportErrors = 0
-                let conn = connection
-                Task { await conn?.close() }
-                return
-            }
-            lastWriteError = String(localized: "Couldn't update this setting on the buds. Try again in a moment.")
-            return
-        }
-        // Server reply received → link is fine, reset the transport counter.
-        consecutiveTransportErrors = 0
-        log.error("write '\(label, privacy: .public)' server error: \(error, privacy: .public)")
-        lastWriteError = Self.friendlyWriteError(label: label, error: error)
-    }
-
-    /// Returns true for errors that indicate the underlying RFCOMM link is
-    /// broken: raw transport write failures from IOBluetooth and the RPC-layer
-    /// `.transportClosed` that fires when the inbound stream ends.
-    private static func isTransportError(_ error: Error) -> Bool {
-        if let rpc = error as? RpcError {
-            switch rpc {
-            case .transportClosed, .timeout: return true
-            default: break
-            }
-        }
-        return (error as NSError).domain == "RFCOMMTransport"
     }
 
     // MARK: - Live session driver
@@ -672,7 +307,7 @@ final class BudsViewModel: ObservableObject {
                 let inWindow = reacquireUntil.map { Date() < $0 } ?? false
                 if !inWindow {
                     if connectionState != .notConnected {
-                        log.info("session: buds not connected to this Mac — waiting for macOS to connect them")
+                        budsLog.info("session: buds not connected to this Mac — waiting for macOS to connect them")
                     }
                     connectionState = .notConnected
                     consecutiveFailures = 0
@@ -683,11 +318,11 @@ final class BudsViewModel: ObservableObject {
                 reacquiring = true
                 // Trying quietly: the buds really aren't connected right now.
                 connectionState = .notConnected
-                log.info("session: buds dropped off this Mac — paging them (window open until \(self.reacquireUntil!, privacy: .public))")
+                budsLog.info("session: buds dropped off this Mac — paging them (window open until \(self.reacquireUntil!, privacy: .public))")
             } else if !suppressConnectingState {
                 connectionState = .connecting
             }
-            log.info("session: attempt \(consecutiveFailures + 1) (failures so far: \(consecutiveFailures))")
+            budsLog.info("session: attempt \(consecutiveFailures + 1) (failures so far: \(consecutiveFailures))")
 
             let (gotSnapshot, err) = await runOneSession(allowPaging: reacquiring)
             await teardownConnection()
@@ -703,7 +338,7 @@ final class BudsViewModel: ObservableObject {
                MaestroChannelOpener.findFirstPairedBuds()?.isConnected() == true {
                 stuckOpenFailures += 1
                 if stuckOpenFailures >= 3, !linkStuck {
-                    log.error("session: channel opens keep timing out on a live link — the system channel is stuck")
+                    budsLog.error("session: channel opens keep timing out on a live link — the system channel is stuck")
                     linkStuck = true
                 }
             } else {
@@ -712,7 +347,7 @@ final class BudsViewModel: ObservableObject {
             }
 
             if gotSnapshot {
-                log.info("session: ended after publishing snapshot — error: \(err.map { String(describing: $0) } ?? "none", privacy: .public)")
+                budsLog.info("session: ended after publishing snapshot — error: \(err.map { String(describing: $0) } ?? "none", privacy: .public)")
                 consecutiveFailures = 0
                 suppressConnectingState = false
                 // The link just went away (or flapped): give ourselves a few
@@ -725,7 +360,7 @@ final class BudsViewModel: ObservableObject {
                     // to the error state, just keep a moderate backoff.
                     consecutiveFailures = min(consecutiveFailures, 3)
                 }
-                log.error("session: failed before snapshot (attempt \(consecutiveFailures)) — \(err.map { String(describing: $0) } ?? "unknown", privacy: .public)")
+                budsLog.error("session: failed before snapshot (attempt \(consecutiveFailures)) — \(err.map { String(describing: $0) } ?? "unknown", privacy: .public)")
                 if consecutiveFailures >= maxFailuresBeforeGivingUp {
                     let message = lastError.map { Self.friendlyWriteError(label: "connection", error: $0) }
                         ?? String(format: String(localized: "Could not connect after %d attempts"), maxFailuresBeforeGivingUp)
@@ -751,7 +386,7 @@ final class BudsViewModel: ObservableObject {
                 UInt64(15_000_000_000)
             )
             let backoffMs = backoffNs / 1_000_000
-            log.info("session: backing off \(backoffMs)ms")
+            budsLog.info("session: backing off \(backoffMs)ms")
             try? await Task.sleep(nanoseconds: backoffNs)
         }
     }
@@ -780,7 +415,7 @@ final class BudsViewModel: ObservableObject {
         if initialRuntime == nil {
             for attempt in 1...3 {
                 if Task.isCancelled { return (false, nil) }
-                log.info("session: runtime info nil, retrying (\(attempt)/3)")
+                budsLog.info("session: runtime info nil, retrying (\(attempt)/3)")
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 initialRuntime = try? await conn.service.currentRuntimeInfo()
                 if initialRuntime != nil { break }
@@ -855,7 +490,7 @@ final class BudsViewModel: ObservableObject {
         reacquireUntil = nil
         stuckOpenFailures = 0
         linkStuck = false
-        log.info("session: connected — device=\(snap.deviceName, privacy: .public) anc=\(String(describing: snap.anc), privacy: .public) inCase=\(snap.bothInCase)")
+        budsLog.info("session: connected — device=\(snap.deviceName, privacy: .public) anc=\(String(describing: snap.anc), privacy: .public) inCase=\(snap.bothInCase)")
         // If a previous write triggered a forced reconnect, clear the
         // "Reconnecting…" banner now that we're back online.
         if clearWriteErrorOnReconnect {
@@ -944,7 +579,7 @@ final class BudsViewModel: ObservableObject {
                             misses = 0
                         } catch RpcError.timeout {
                             misses += 1
-                            log.info("heartbeat: no reply (miss \(misses) of 2)")
+                            budsLog.info("heartbeat: no reply (miss \(misses) of 2)")
                             if misses >= 2 { throw RpcError.timeout }
                         }
                     }
@@ -1157,7 +792,7 @@ final class BudsViewModel: ObservableObject {
         }
     }
 
-    private func patchSnapshot(_ mutate: (inout BudsSnapshot) -> Void) {
+    func patchSnapshot(_ mutate: (inout BudsSnapshot) -> Void) {
         guard var s = snapshot else { return }
         mutate(&s)
         s.updatedAt = Date()
