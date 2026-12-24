@@ -115,4 +115,22 @@ extension BudsViewModel {
         var serialRight: String
         var serialCase: String
     }
+
+    private static let lastCaseBatteryKey = "lastKnownCaseBattery"
+    private static let lastCaseTimeKey = "lastKnownCaseTime"
+    private static let lastCaseMaxAge: TimeInterval = 4 * 3600
+
+    static func saveCaseBattery(_ percent: Int32) {
+        guard percent > 0 else { return }
+        UserDefaults.standard.set(Int(percent), forKey: lastCaseBatteryKey)
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCaseTimeKey)
+    }
+
+    static func cachedCaseBattery() -> Int? {
+        let defaults = UserDefaults.standard
+        let savedPct = defaults.integer(forKey: lastCaseBatteryKey)
+        let savedTime = defaults.double(forKey: lastCaseTimeKey)
+        let isFresh = savedTime > 0 && (Date().timeIntervalSince1970 - savedTime) < lastCaseMaxAge
+        return (savedPct > 0 && isFresh) ? savedPct : nil
+    }
 }

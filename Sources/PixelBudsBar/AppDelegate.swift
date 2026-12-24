@@ -258,8 +258,7 @@ observeBluetoothReconnects()
                 guard let self else { return }
 lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
                 if snap.caseChargingKnown && snap.caseBattery > 0 {
-                    UserDefaults.standard.set(Int(snap.caseBattery), forKey: "lastKnownCaseBattery")
-                    UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "lastKnownCaseTime")
+                    BudsViewModel.saveCaseBattery(snap.caseBattery)
                 }
             }
             .store(in: &cancellables)
@@ -330,8 +329,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             if !s.caseStale && s.caseBattery > 0 {
                 values.append(s.caseBattery)
             } else {
-                let cachedCase = UserDefaults.standard.integer(forKey: "lastKnownCaseBattery")
-                if cachedCase > 0 {
+                if let cachedCase = BudsViewModel.cachedCaseBattery() {
                     values.append(Int32(cachedCase))
                 }
             }

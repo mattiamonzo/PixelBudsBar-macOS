@@ -325,11 +325,6 @@ struct BudsPopoverView: View {
                 showBoltColumn: anyBolt
             )
 
-            let defaults = UserDefaults.standard
-            let caseKey = "lastKnownCaseBattery"
-            let timeKey = "lastKnownCaseTime"
-            let maxAge: TimeInterval = 4 * 3600
-
             if snap.caseChargingKnown && snap.caseBattery > 0 {
                 BatteryRow(
                     iconName: (live && ((snap.leftInCase && !snap.leftStale) || (snap.rightInCase && !snap.rightStale))) ? "case_open" : "case_closed",
@@ -343,10 +338,7 @@ struct BudsPopoverView: View {
                 showBoltColumn: anyBolt
             )
             } else {
-                let savedPct = defaults.integer(forKey: caseKey)
-                let savedTime = defaults.double(forKey: timeKey)
-                let isFresh = savedTime > 0 && (Date().timeIntervalSince1970 - savedTime) < maxAge
-                if savedPct > 0 && isFresh {
+                if let savedPct = BudsViewModel.cachedCaseBattery() {
                     BatteryRow(
                         iconName: "case_closed",
                         label: String(localized: "Case", comment: "Battery case label"),
