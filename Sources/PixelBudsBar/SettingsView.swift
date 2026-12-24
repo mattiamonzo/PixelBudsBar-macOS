@@ -53,7 +53,6 @@ struct SettingsView: View {
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
     @AppStorage("monochromeStyle") private var monochromeStyle = false
     @AppStorage("namingStyle") private var namingStyle = "google"
-    @AppStorage(AppDelegate.lowBatteryIconStyleKey) private var lowBatteryIconStyle = "sideBattery"
 
     @State private var selectedTab: SettingsTab? = .general
     @State private var language: String = SettingsView.currentLanguageCode()
@@ -206,12 +205,6 @@ struct SettingsView: View {
             Toggle("Show mode dot in menu bar", isOn: Binding(get: { !monochromeStyle }, set: { monochromeStyle = !$0 }))
             Toggle("Battery percentage in menu bar", isOn: $showPercentInMenuBar)
             Toggle("Include case in menu bar", isOn: $showCaseInMenuBar).disabled(!showPercentInMenuBar)
-            Picker("Low battery in menu bar", selection: $lowBatteryIconStyle) {
-                Text("None").tag("none")
-                Text("Icon + battery").tag("sideBattery")
-                Text("Red icon").tag("tintRed")
-            }
-            .pickerStyle(.segmented)
         }
 
         Section("Appearance") {

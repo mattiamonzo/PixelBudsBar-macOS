@@ -47,20 +47,9 @@
   <sub><strong>Settings</strong> — Unified layout with theme picker, menu bar options, shortcuts, and diagnostics</sub>
 </p>
 
-<table align="center">
-  <tr>
-    <th align="center">Low-Battery Notification</th>
-    <th align="center">Menu Bar Low-Battery Indicator</th>
-  </tr>
-  <tr>
-    <td align="center" valign="middle">
-      <img src="docs/screenshots/notification.png" width="320" alt="Low-Battery Notification">
-    </td>
-    <td align="center" valign="middle">
-      <img src="docs/screenshots/menubar-low-battery.png" width="200" alt="Menu Bar Low-Battery Indicator">
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/notification.png" width="320" alt="Low-Battery Notification">
+</p>
 
 ---
 
@@ -70,12 +59,12 @@
 
 | Area | Highlights |
 | :--- | :--- |
-| **Interface & Design** | Translucent **Liquid Glass** popover (`LiquidGlassModifier`) with automatic light/dark menu bar adaptation (`NSColor.labelColor`). App-wide theme picker (**System / Light / Dark**) with adaptive contrast. |
-| **Dynamic UI** | Dynamic popover width to avoid truncation across languages, smooth animations, segmented pickers, fade transition for **Apple / Google naming style**, live disconnect timer (*"Not connected for more than 4 h"* without a background `TimelineView`), and charging bolt shown even while disconnected. |
+| **Interface & Design** | Native macOS 26 **Liquid Glass** popover and Settings, system accent color, theme picker (**System / Light / Dark**). |
+| **Dynamic UI** | Dynamic popover width, **Apple / Google naming style**, disconnect timer and charging indicators. |
 | **Quick Controls** | Mask-knockout **Conversation Detection** toggle directly inside the popover. |
-| **Menu Bar** | Choose between **icon-only (monochrome)** or **ANC mode indicator dot**, optional battery percentage (with case fallback), and selectable low-battery alert style (**Icon + battery** badge or **Red icon**). |
+| **Menu Bar** | Icon only or **ANC mode dot**, optional battery percentage (with case fallback). Low battery is signalled by a notification. |
 | **Battery & Reliability** | Reads live notification thresholds directly from `UserDefaults`, refreshes the menu bar instantly on changes, avoids `.denied` notification loops, and fixes macOS Space switching on popover close. |
-| **Settings Redesign** | Unified General/Battery layout, page headers, **Shortcuts** in General, unified Balance footer, and manual restart banner where needed. |
+| **Settings Redesign** | Fixed sidebar, one page per section, uniform controls. |
 | **Localization** | **6 languages:** English (`en`), Italian (`it`, aligned with the official Pixel Buds app), German (`de`), Spanish (`es`), French (`fr`), and Japanese (`ja`). |
 | **Tooling & Diagnostics** | Improved clipboard copy and `OSLogStore` logging, reduced RPC log noise, `Scripts/install.sh` with rollback support, `check-app.py`, and automatic build numbering. |
 
@@ -93,7 +82,7 @@
 
 ### Option 2 — Build from Source
 
-**Requirements:** macOS 26 or later, Xcode 26 / Command Line Tools 26.
+**Requirements:** macOS 26 or later (the DMG is for Apple Silicon), Xcode 26 / Command Line Tools 26.
 
     git clone https://github.com/mattiamonzo/PixelBudsBar-macOS.git
     cd PixelBudsBar-macOS
@@ -107,7 +96,7 @@ The script checks the project, builds the release binary, signs it ad-hoc for lo
 
 1. **Left-click** the menu bar icon to open battery levels, ANC controls, and the quick **Conversation Detection** toggle.
 2. **Right-click** the icon for quick access to **Reconnect**, **Settings**, and **Quit**.
-3. Open **Settings → General / Menu bar** to customize theme, Apple/Google naming style, shortcuts, icon mode, battery percentage, and low-battery indicator style.
+3. Open **Settings → General / Menu bar** to customize theme, Apple/Google naming style, shortcuts, icon mode, and battery percentage.
 
 ## License
 

@@ -32,9 +32,6 @@ struct BudsPopoverView: View {
         (model.snapshot != nil || isErrorState) ? (contentWidth + outerPadding * 2) : nil
     }
 
-    private var layoutSignature: String {
-        "\(model.snapshot != nil)-\(model.showsLiveData)-\(model.snapshot?.bothInCase ?? true)-\(model.lastWriteError != nil)-\(isErrorState)"
-    }
 
     private let contentWidth: CGFloat = 312
     private let outerPadding: CGFloat = 14

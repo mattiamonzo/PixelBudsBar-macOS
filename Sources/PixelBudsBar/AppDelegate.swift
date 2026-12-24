@@ -58,7 +58,6 @@ private var statusItem: NSStatusItem!
     /// and connection state are visible without clicking. False starts the
     /// app silent — the icon is there, but nothing pops.
     static let autoOpenOnLaunchKey = "pixelBudsBar.autoOpenOnLaunch"
-    static let lowBatteryIconStyleKey = "pixelBudsBar.lowBatteryIconStyle"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -73,8 +72,7 @@ private var statusItem: NSStatusItem!
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "monochromeStyle") ? 1 : 0,
-                    UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey),
-                    (["none": 0, "sideBattery": 1, "tintRed": 2][UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) ?? "sideBattery"] ?? 1)
+                    UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
                 ]
             }
             .removeDuplicates()
@@ -317,10 +315,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             // something. For Off/Unknown we keep the plain template so the
             // icon still inverts on click and follows label color naturally.
             let ancBadge = (model.showsLiveData && !UserDefaults.standard.bool(forKey: "monochromeStyle")) ? Self.ancBadgeColor(for: model.snapshot?.anc) : nil
-            let rawThreshold = UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
-            let effectiveThreshold = Int32(rawThreshold > 0 ? rawThreshold : lowBatteryNotifier.threshold)
-            let lowBattery = model.showsLiveData && Self.hasLowBattery(snapshot: model.snapshot, threshold: effectiveThreshold)
-            button.image = Self.budsIcon(ancBadge: ancBadge, lowBattery: lowBattery, connected: model.showsLiveData || (panel?.isVisible == true))
+            button.image = Self.budsIcon(ancBadge: ancBadge, connected: model.showsLiveData || (panel?.isVisible == true))
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
     }
@@ -352,21 +347,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         case .adaptive: return .systemPurple
         default:        return nil
         }
-    }
-
-    /// True when any non-charging source (left, right, case) is at or below
-    /// the same threshold the notifier uses (15%). We deliberately skip a bud
-    /// that's actively charging — same reasoning as LowBatteryNotifier: the
-    /// user just docked it, surfacing a "low" indicator is noise. A stale bud
-    /// is asleep in a closed case, which is charging it, so it's skipped too.
-    private static func hasLowBattery(snapshot: BudsViewModel.BudsSnapshot?, threshold: Int32 = 15) -> Bool {
-        guard let s = snapshot else { return false }
-        if !s.leftCharging && !s.leftStale && s.leftBattery > 0 && s.leftBattery <= threshold { return true }
-        if !s.rightCharging && !s.rightStale && s.rightBattery > 0 && s.rightBattery <= threshold { return true }
-        if !s.caseCharging && s.caseBattery > 0 && s.caseBattery <= threshold {
-            return true
-        }
-        return false
     }
 
     // MARK: - Popover lifecycle
@@ -775,14 +755,10 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
     ///   notifier's threshold. Stays visible regardless of the popover state.
     /// When neither badge is set, returns the bare template so AppKit keeps
     /// handling tinting and click-inversion natively.
-    private static func budsIcon(ancBadge: NSColor?, lowBattery: Bool, connected: Bool) -> NSImage? {
+    private static func budsIcon(ancBadge: NSColor?, connected: Bool) -> NSImage? {
         guard let template = budsTemplate else { return nil }
-        let style = UserDefaults.standard.string(forKey: Self.lowBatteryIconStyleKey) ?? "sideBattery"
-        let useSide = lowBattery && style == "sideBattery"
-        let useRed = lowBattery && style == "tintRed"
+        let total = iconSize
         let base = iconSize
-        let sideW: CGFloat = useSide ? 16 : 0
-        let total = NSSize(width: base.width + sideW, height: base.height)
         let composite = NSImage(size: total, flipped: false) { rect in
             let ir = NSRect(x: 0, y: 0, width: base.width, height: base.height)
             let ts = template.size
@@ -790,22 +766,12 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             let dr = (ts.width > 0 && ts.height > 0)
                 ? NSRect(x: ir.midX - ts.width*sc/2, y: ir.midY - ts.height*sc/2, width: ts.width*sc, height: ts.height*sc)
                 : ir
-            (useRed ? NSColor.systemRed : (connected ? .labelColor : NSColor.labelColor.withAlphaComponent(0.45))).setFill()
+            (connected ? .labelColor : NSColor.labelColor.withAlphaComponent(0.45)).setFill()
             dr.fill()
             template.draw(in: dr, from: .zero, operation: .destinationIn, fraction: 1.0)
             if let badge = ancBadge {
                 let d: CGFloat = 7, ins: CGFloat = 0.5
                 drawBadgeDot(in: NSRect(x: ir.maxX - d - ins, y: ir.minY + ins, width: d, height: d), color: badge)
-            }
-            if useSide {
-                let cfg = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .semibold)
-                    .applying(NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
-                if let sym = NSImage(systemSymbolName: "battery.25percent", accessibilityDescription: nil)?.withSymbolConfiguration(cfg) {
-                    let ss = sym.size
-                    let ssc = min(14 / ss.width, 11 / ss.height)
-                    let w = ss.width * ssc, h = ss.height * ssc
-                    sym.draw(in: NSRect(x: base.width + (sideW - w) / 2, y: rect.midY - h / 2, width: w, height: h), from: .zero, operation: .sourceOver, fraction: 1.0)
-                }
             }
             return true
         }
@@ -827,31 +793,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
 
         color.setFill()
         NSBezierPath(ovalIn: dotRect).fill()
-    }
-
-    private static func drawLowBatteryBadge(in badgeRect: NSRect, color: NSColor) {
-        // Micro-alone stretto: stacca la batteria dal bianco del case senza bucare troppo
-        let haloRect = badgeRect.insetBy(dx: -0.7, dy: -0.7)
-        NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
-        NSBezierPath(roundedRect: haloRect, xRadius: 1.8, yRadius: 1.8).fill()
-        NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
-
-        let config = NSImage.SymbolConfiguration(pointSize: 8.0, weight: .bold)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-        guard let symbol = NSImage(systemSymbolName: "battery.25percent", accessibilityDescription: nil)?
-            .withSymbolConfiguration(config) else { return }
-
-        let sSize = symbol.size
-        let scale = min(badgeRect.width / sSize.width, badgeRect.height / sSize.height)
-        let w = sSize.width * scale
-        let h = sSize.height * scale
-        let drawRect = NSRect(
-            x: badgeRect.midX - w / 2,
-            y: badgeRect.midY - h / 2,
-            width: w,
-            height: h
-        )
-        symbol.draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1.0)
     }
 }
 
