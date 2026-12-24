@@ -50,6 +50,9 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
     /// Guards `openContinuation` so the open-complete delegate, the timeout
     /// child, and a cancellation handler can't double-resume or leak it.
     private let openLock = NSLock()
+    /// Guards `channel` and `closeContinuation` across `open`, `close`, `write`,
+    /// `rfcommChannelClosed`, and the close safety-timeout task.
+    private let stateLock = NSLock()
     private var closeContinuation: CheckedContinuation<Void, Never>?
     /// Dedicated serial queue so concurrent send() invocations from the actor
     /// don't race writeSync (IOBluetoothRFCOMMChannel is not thread-safe).
@@ -122,7 +125,7 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
             log.error("open: channel pointer not populated after openRFCOMMChannelAsync")
             throw RFCOMMOpenError.channelLost
         }
-        self.channel = ch
+        stateLock.withLock { self.channel = ch }
 
         do {
             try await withThrowingTaskGroup(of: Void.self) { group in
@@ -160,7 +163,7 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
             // (timeout or cancellation). Release it so IOBluetooth doesn't keep
             // a half-open channel around for the next open to collide with.
             ch.close()
-            self.channel = nil
+            stateLock.withLock { self.channel = nil }
             throw error
         }
     }
@@ -182,12 +185,19 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
     /// async release and the next openRFCOMMChannelAsync would hang.
     /// Safe to call multiple times.
     public func close() async {
-        guard let ch = channel else { return }
+        guard let ch = stateLock.withLock({ () -> IOBluetoothRFCOMMChannel? in
+            let current = channel
+            channel = nil
+            return current
+        }) else { return }
+
         log.debug("close(): closing RFCOMM channel")
-        channel = nil
 
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+            stateLock.lock()
             closeContinuation = cont
+            stateLock.unlock()
+
             let r = ch.close()
             if r != kIOReturnSuccess {
                 // Synchronous failure — no delegate will fire.
@@ -204,9 +214,11 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
     }
 
     private func resolveCloseIfPending() {
-        guard let cont = closeContinuation else { return }
+        stateLock.lock()
+        let cont = closeContinuation
         closeContinuation = nil
-        cont.resume()
+        stateLock.unlock()
+        cont?.resume()
     }
 
     public var transport: MaestroTransport {
@@ -226,7 +238,8 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
     private static let writeTimeout: TimeInterval = 5.0
 
     private func write(_ data: Data) async throws {
-        guard let channel = self.channel else {
+        let currentChannel = stateLock.withLock { self.channel }
+        guard let channel = currentChannel else {
             throw RFCOMMOpenError.channelLost
         }
         let mtu = Int(channel.getMTU())
@@ -324,7 +337,9 @@ public final class RFCOMMTransportAdapter: NSObject, IOBluetoothRFCOMMChannelDel
         // Clear the channel ref so any pending writes throw a clean
         // `.channelLost` instead of hitting writeSync on a dead handle
         // (IOBluetooth returns 0xE00002CD / kIOReturnNotOpen in that case).
+        stateLock.lock()
         channel = nil
+        stateLock.unlock()
         // If the channel closed while an open was still in flight, unblock the
         // opener instead of letting it wait out the full timeout.
         resolveOpen(.failure(RFCOMMOpenError.channelLost))

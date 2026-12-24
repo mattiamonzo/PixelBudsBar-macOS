@@ -34,7 +34,7 @@ ENTITLEMENTS="$ROOT/Resources/PixelBudsBar/PixelBudsBar.entitlements"
 APP_DIR="$ROOT/build/PixelBudsBar.app"
 DMG_PATH="$ROOT/build/PixelBudsBar.dmg"
 
-# ── 0. Pre-flight checks (warning only) ───────────────────────────────────────
+# ── 0. Pre-flight checks (exits non-zero on errors) ───────────────────────────
 if [[ -f "$ROOT/Scripts/check-app.py" ]]; then
     python3 "$ROOT/Scripts/check-app.py"
 fi

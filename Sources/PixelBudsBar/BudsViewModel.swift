@@ -397,14 +397,9 @@ final class BudsViewModel: ObservableObject {
     /// Translates RPC errors that have predictable user-facing causes into
     /// short actionable hints. Falls back to the raw error string for anything
     /// we don't know how to phrase. The two cases worth special-casing:
-    /// - status 9 / FAILED_PRECONDITION → "current state doesn't allow this".
-    ///   In practice this fires for several reasons: both buds docked, neither
-    ///   bud worn, a brief transition window after another change, etc. We
-    ///   used to attribute it solely to "not in ear" but that confused users
-    ///   who were wearing them — now we list the likeliest causes instead.
-    /// - status 12 / UNIMPLEMENTED → firmware on this generation doesn't ship
-    ///   the setting. Phrasing it as a firmware limitation is less alarming
-    ///   than "internal error".
+    /// Returns a short, user-facing message for write/connection failures.
+    /// Connection errors prompt a Bluetooth toggle; setting write failures
+    /// intentionally return a concise generic retry hint.
     static func friendlyWriteError(label: String, error: Error) -> String {
         if label == "connection" {
             return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
@@ -748,8 +743,8 @@ final class BudsViewModel: ObservableObject {
                 }
             }
 
-            // Backoff: 1s, 2s, 4s, 8s, 10s cap. After a successful drop the
-            // failure counter is 0 so we start at 1s again, which is what we want.
+            // Backoff: 3s, 6s, 12s, 15s cap. After a successful session the
+            // failure counter is 0 so we start at 3s again.
             let shift = min(consecutiveFailures, 4)
             let backoffNs = min(
                 UInt64(3_000_000_000) << UInt64(shift),
