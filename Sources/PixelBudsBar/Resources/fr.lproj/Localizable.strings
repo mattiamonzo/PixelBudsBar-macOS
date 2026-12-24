@@ -263,3 +263,5 @@
 "Tap, swipe and hold gestures on the earbuds." = "Gestes de toucher, balayage et appui long sur les écouteurs.";
 "Could not connect after %d attempts" = "Échec de la connexion après %d tentatives";
 "Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "Maintient la connexion Bluetooth active lorsque le popover est fermé afin de permettre l'envoi des notifications de batterie faible.";
+"Noise cancel" = "Réduction";
+"Adaptive mode" = "Adaptatif";

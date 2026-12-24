@@ -359,16 +359,35 @@ struct BudsPopoverView: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
+
+    @ViewBuilder
+    private func ancIcon(name: String, isCustomSvg: Bool) -> some View {
+        if isCustomSvg,
+           let url = Bundle.module.url(forResource: name, withExtension: "svg"),
+           let nsImage = NSImage(contentsOf: url) {
+            let _ = (nsImage.isTemplate = true)
+            Image(nsImage: nsImage)
+                .renderingMode(.template)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 16, height: 16)
+        } else {
+            Image(systemName: name)
+                .font(.system(size: 14, weight: .medium))
+        }
+    }
+
     private func ancControl(_ snap: BudsViewModel.BudsSnapshot) -> some View {
         let modes: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = {
+            let isApple = (namingStyle == "apple")
             var list: [(MaestroPw_AncState, LocalizedStringKey, String, Color)] = [
-                (.active, "ANC", "waveform.circle.fill", .blue),
-                (.off, namingStyle == "apple" ? LocalizedStringKey("Off (Apple)") : LocalizedStringKey("Off"), "circle.slash", .gray.opacity(0.75)),
+                (.active, isApple ? LocalizedStringKey("ANC") : LocalizedStringKey("Noise cancel"), isApple ? "waveform.circle.fill" : "noise_control_on_24px", .blue),
+                (.off, isApple ? LocalizedStringKey("Off (Apple)") : LocalizedStringKey("Off"), isApple ? "circle.slash" : "noise_control_off_24px", .gray.opacity(0.75)),
             ]
             if snap.supportsAdaptiveAnc {
-                list.append((.adaptive, "Adaptive", "sparkles", .purple))
+                list.append((.adaptive, isApple ? LocalizedStringKey("Adaptive") : LocalizedStringKey("Adaptive mode"), isApple ? "sparkles" : "ear_sound_24px", .purple))
             }
-            list.append((.aware, "Transparency", "ear", .green))
+            list.append((.aware, "Transparency", isApple ? "ear" : "noise_aware_24px", .green))
             return list
         }()
 
@@ -406,8 +425,7 @@ struct BudsPopoverView: View {
                                 ancBinding(snap).wrappedValue = mode
                             } label: {
                                 VStack(spacing: 2) {
-                                    Image(systemName: symbol)
-                                        .font(.system(size: 14, weight: .medium))
+                                    ancIcon(name: symbol, isCustomSvg: symbol.hasSuffix("_24px"))
                                         .frame(height: 18)
                                     Text(label)
                                         .font(.system(size: 10, weight: .medium))

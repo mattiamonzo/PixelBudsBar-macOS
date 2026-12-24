@@ -263,3 +263,5 @@
 "Tap, swipe and hold gestures on the earbuds." = "イヤホンのタップ、スワイプ、長押しジェスチャー。";
 "Could not connect after %d attempts" = "%d回試行しましたが接続できませんでした";
 "Keeps the Bluetooth link active when the popover is closed so low battery notifications can fire." = "ポップオーバーを閉じている間もBluetooth接続を維持し、バッテリー残量低下の通知を受け取れるようにします。";
+"Noise cancel" = "ノイズキャンセリング";
+"Adaptive mode" = "アダプティブ";
