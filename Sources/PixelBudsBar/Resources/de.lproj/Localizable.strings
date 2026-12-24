@@ -247,13 +247,13 @@
 "None" = "Keine";
 "Low battery in menu bar" = "Akku schwach";
 "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "Wähle, ob das Symbol unverändert bleibt, ein rotes Akkusymbol angezeigt oder das Symbol rot eingefärbt wird.";
-"Alerts when an earbud or the case drops to the selected threshold." = "Alerts when an earbud or the case drops to the selected threshold.";
-"Displays the colored ANC dot on the menu bar icon." = "Displays the colored ANC dot on the menu bar icon.";
-"Includes the case level when calculating the percentage shown." = "Includes the case level when calculating the percentage shown.";
-"Keeps the connection open in the background for live battery and alerts." = "Keeps the connection open in the background for live battery and alerts.";
-"Move the app to Applications to enable." = "Move the app to Applications to enable.";
-"Shows battery and connection automatically when the app starts." = "Shows battery and connection automatically when the app starts.";
-"Shows the lowest earbud level next to the icon." = "Shows the lowest earbud level next to the icon.";
+"Alerts when an earbud or the case drops to the selected threshold." = "Warnt, wenn ein Ohrhörer oder das Case den gewählten Schwellenwert erreicht.";
+"Displays the colored ANC dot on the menu bar icon." = "Zeigt den farbigen ANC-Punkt auf dem Menüleistensymbol.";
+"Includes the case level when calculating the percentage shown." = "Bezieht den Case-Stand in die angezeigte Prozentzahl ein.";
+"Keeps the connection open in the background for live battery and alerts." = "Hält die Verbindung im Hintergrund für aktuellen Akkustand und Warnungen.";
+"Move the app to Applications to enable." = "Zum Aktivieren die App in „Programme“ bewegen.";
+"Shows battery and connection automatically when the app starts." = "Zeigt Akkustand und Verbindung beim Start der App automatisch an.";
+"Shows the lowest earbud level next to the icon." = "Zeigt den niedrigsten Ohrhörer-Stand neben dem Symbol.";
 "Manage startup behavior, notifications, menu bar appearance, and shortcuts." = "Verwalte Startverhalten, Mitteilungen, Menüleiste und Kurzbefehle.";
 "Configure earbud gestures, multipoint, and automatic detection features." = "Konfiguriere Gesten, Multipoint und die automatische Erkennung.";
 "Fine-tune the equalizer, left/right balance, and hearing health settings." = "Passe Equalizer, Links/Rechts-Balance und Hörgesundheit an.";
@@ -262,3 +262,4 @@
 "Starts automatically when you log in." = "Startet automatisch bei der Anmeldung.";
 "Switches to Transparency and pauses media when you speak." = "Wechselt zu Transparenz und pausiert Medien, wenn du sprichst.";
 "Tap, swipe and hold gestures on the earbuds." = "Tippen, Wischen und Gedrückthalten auf den Ohrhörern.";
+"Could not connect after %d attempts" = "Verbindung nach %d Versuchen fehlgeschlagen";

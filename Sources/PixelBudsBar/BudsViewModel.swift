@@ -255,20 +255,6 @@ final class BudsViewModel: ObservableObject {
         self.backgroundMonitoringEnabled = stored ?? true
     }
 
-    /// Battery shown next to the menu-bar icon: the lowest bud that's actually
-    /// reporting, preferring buds out of the case. A bud in a closed case can't
-    /// talk to the Mac and reports 0, so a plain min() showed 0% whenever you
-    /// wore just one. Last-known (stale) levels from a closed case don't count.
-    /// Nil when no snapshot exists or neither bud reports.
-    var menuBarBatteryPercent: Int32? {
-        guard showsLiveData, let s = snapshot else { return nil }
-        let buds = [(level: s.leftBattery, inCase: s.leftInCase, stale: s.leftStale),
-                    (level: s.rightBattery, inCase: s.rightInCase, stale: s.rightStale)]
-            .filter { $0.level > 0 && !$0.stale }
-        let worn = buds.filter { !$0.inCase }
-        return (worn.isEmpty ? buds : worn).map(\.level).min()
-    }
-
     /// Called once at launch (from AppDelegate) so the side effect of opening
     /// the connection is observable in the UI lifecycle, not buried in init.
     /// If the user had background monitoring enabled (or this is first run
@@ -420,19 +406,8 @@ final class BudsViewModel: ObservableObject {
     ///   the setting. Phrasing it as a firmware limitation is less alarming
     ///   than "internal error".
     static func friendlyWriteError(label: String, error: Error) -> String {
-        if let rpc = error as? RpcError, case .serverError(let status) = rpc {
-            switch status {
-            case 9:
-                // FAILED_PRECONDITION. We can't tell from the wire which
-                // precondition failed — could be in-case, transient, or a
-                // firmware quirk. Acknowledge that the buds said no and
-                // offer the on-device gesture as a fallback.
-                return String(localized: "Buds rejected the \(label) change. Try again in a moment, or use the touch gesture on a bud.")
-            case 12:
-                return String(localized: "Your buds don't support \(label) on this firmware.")
-            default:
-                break
-            }
+        if label == "connection" {
+            return String(localized: "Bluetooth connection issue. Turn Bluetooth off and on, then try again.")
         }
         return String(localized: "Couldn't update this setting on the buds. Try again in a moment.")
     }
@@ -758,7 +733,7 @@ final class BudsViewModel: ObservableObject {
                 log.error("session: failed before snapshot (attempt \(consecutiveFailures)) — \(err.map { String(describing: $0) } ?? "unknown", privacy: .public)")
                 if consecutiveFailures >= maxFailuresBeforeGivingUp {
                     let message = lastError.map { Self.friendlyWriteError(label: "connection", error: $0) }
-                        ?? "Could not connect after \(maxFailuresBeforeGivingUp) attempts"
+                        ?? String(format: String(localized: "Could not connect after %d attempts"), maxFailuresBeforeGivingUp)
                     if backgroundMonitoringEnabled {
                         // Surface the error so the UI doesn't show "Connecting…"
                         // forever, but keep retrying at the capped 10s interval —

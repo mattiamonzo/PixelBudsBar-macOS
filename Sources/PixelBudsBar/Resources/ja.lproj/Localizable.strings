@@ -247,13 +247,13 @@
 "None" = "なし";
 "Low battery in menu bar" = "残量低下";
 "Choose whether to leave the icon unchanged, show a red battery icon next to it, or tint it red." = "アイコンをそのままにするか、横に赤いバッテリーを表示するか、アイコンを赤くするかを選択します。";
-"Alerts when an earbud or the case drops to the selected threshold." = "Alerts when an earbud or the case drops to the selected threshold.";
-"Displays the colored ANC dot on the menu bar icon." = "Displays the colored ANC dot on the menu bar icon.";
-"Includes the case level when calculating the percentage shown." = "Includes the case level when calculating the percentage shown.";
-"Keeps the connection open in the background for live battery and alerts." = "Keeps the connection open in the background for live battery and alerts.";
-"Move the app to Applications to enable." = "Move the app to Applications to enable.";
-"Shows battery and connection automatically when the app starts." = "Shows battery and connection automatically when the app starts.";
-"Shows the lowest earbud level next to the icon." = "Shows the lowest earbud level next to the icon.";
+"Alerts when an earbud or the case drops to the selected threshold." = "イヤホンまたはケースの残量が設定値以下になると通知します。";
+"Displays the colored ANC dot on the menu bar icon." = "メニューバーのアイコンにANCの色付きドットを表示します。";
+"Includes the case level when calculating the percentage shown." = "表示する割合の計算にケースの残量を含めます。";
+"Keeps the connection open in the background for live battery and alerts." = "バックグラウンドで接続を維持し、残量の表示と通知を行います。";
+"Move the app to Applications to enable." = "有効にするにはアプリを「アプリケーション」に移動してください。";
+"Shows battery and connection automatically when the app starts." = "アプリの起動時に残量と接続状況を自動表示します。";
+"Shows the lowest earbud level next to the icon." = "残量の少ない方のイヤホンをアイコンの横に表示します。";
 "Manage startup behavior, notifications, menu bar appearance, and shortcuts." = "起動動作、通知、メニューバーの表示、ショートカットを管理します。";
 "Configure earbud gestures, multipoint, and automatic detection features." = "イヤホンのジェスチャー、マルチポイント、自動検出機能を設定します。";
 "Fine-tune the equalizer, left/right balance, and hearing health settings." = "イコライザー、左右バランス、聴覚の健康設定を調整します。";
@@ -262,3 +262,4 @@
 "Starts automatically when you log in." = "ログイン時に自動で起動します。";
 "Switches to Transparency and pauses media when you speak." = "話し始めると外音取り込みに切り替えて一時停止します。";
 "Tap, swipe and hold gestures on the earbuds." = "イヤホンのタップ、スワイプ、長押しジェスチャー。";
+"Could not connect after %d attempts" = "%d回試行しましたが接続できませんでした";

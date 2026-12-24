@@ -265,3 +265,4 @@
 "Starts automatically when you log in." = "Si avvia automaticamente all'accesso.";
 "Switches to Transparency and pauses media when you speak." = "Passa alla modalità Trasparenza e mette in pausa quando parli.";
 "Tap, swipe and hold gestures on the earbuds." = "Gesti di tocco, scorrimento e pressione prolungata sugli auricolari.";
+"Could not connect after %d attempts" = "Connessione non riuscita dopo %d tentativi";

@@ -161,6 +161,9 @@ struct SettingsView: View {
                     Button("Open Login Items") { loginItem.openLoginItemsSettings() }
                 }
             }
+            if let loginError = loginItem.lastError {
+                Text(loginError).font(.caption).foregroundStyle(.orange)
+            }
             Toggle("Open popover at launch", isOn: $autoOpenOnLaunch)
             Picker("Language", selection: languageBinding) {
                 Text("System").tag("system")

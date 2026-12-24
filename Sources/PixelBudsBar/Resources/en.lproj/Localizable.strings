@@ -269,3 +269,4 @@
 "Starts automatically when you log in." = "Starts automatically when you log in.";
 "Switches to Transparency and pauses media when you speak." = "Switches to Transparency and pauses media when you speak.";
 "Tap, swipe and hold gestures on the earbuds." = "Tap, swipe and hold gestures on the earbuds.";
+"Could not connect after %d attempts" = "Could not connect after %d attempts";
