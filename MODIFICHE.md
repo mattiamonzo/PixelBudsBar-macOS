@@ -41,3 +41,9 @@ Cronologia estratta dai commit Git, dalla versione base di GitHub fino all'ultim
 - **2026-12-21** (`b821f75`): Fix Space switching on popover close in AppDelegate
 - **2026-12-21** (`21ea62a`): Add popover theme picker (System/Light/Dark) with adaptive contrast
 - **2026-12-21** (`40eaaa1`): Bump build to 3 (0.2.0) - 2026-12-21
+
+## Riscrittura nativa macOS 26 / Liquid Glass
+- Migrata l'interfaccia (Impostazioni e Popover) a **macOS 26** con API native **Liquid Glass** (`GlassEffectContainer` e `.glassEffect`).
+- Rimossi materiali legacy (`.ultraThinMaterial` / `.regularMaterial`), `strokeBorder`, `LinearGradient` e `shadow` manuali.
+- Rimosso il doppio `.glassEffect` annidato sulla pillola ANC per ripristinare il colore esatto dell'accento di sistema ed eliminare gli scatti.
+- Riallineate le transizioni e le animazioni spring/bouncy su cambi di modalità, stato di connessione e banner.

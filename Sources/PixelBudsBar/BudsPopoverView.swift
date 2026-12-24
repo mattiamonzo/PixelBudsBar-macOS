@@ -72,17 +72,21 @@ struct BudsPopoverView: View {
                 let live = model.showsLiveData
                 if !live && model.connectionState != .notConnected && model.connectionState != .connecting {
                     notLiveNotice(since: snap.updatedAt)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 batteryRows(snap, live: live)
                 if live && !snap.bothInCase {
                     ancControl(snap)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
             } else if case .error(let message) = model.connectionState {
                 errorView(message)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
 
             if let writeError = model.lastWriteError {
                 writeErrorBanner(writeError)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(outerPadding)
@@ -117,7 +121,7 @@ struct BudsPopoverView: View {
         }
         return HStack(alignment: .top, spacing: 6) {
             Image(systemName: isError ? "exclamationmark.triangle.fill" : "antenna.radiowaves.left.and.right.slash")
-                .foregroundStyle(isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isError ? .orange : .secondary)
                 .imageScale(.small)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -301,7 +305,7 @@ struct BudsPopoverView: View {
                     Circle().fill(.green).frame(width: 6, height: 6)
                     Text(namingStyle == "apple" ? String(localized: "Connected", comment: "Connection state label") : String(localized: "Active", comment: "Connection state label"))
                 .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.2), value: namingStyle)
+                .animation(.spring(response: 0.32, dampingFraction: 0.76), value: namingStyle)
                 .foregroundStyle(.secondary)
                     if let codec = model.snapshot?.activeCodec {
                         Text("· \(codec)")
@@ -437,62 +441,52 @@ struct BudsPopoverView: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text(namingStyle == "apple" ? String(localized: "Noise Control", comment: "ANC section header (Apple style)") : String(localized: "Active Noise Control", comment: "ANC section header (Google style)"))
                 .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.2), value: namingStyle)
+                .animation(.spring(response: 0.32, dampingFraction: 0.76), value: namingStyle)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.primary.opacity(0.85))
                 .padding(.horizontal, 2)
 
-            ZStack {
-                HStack(spacing: 4) {
-                    ForEach(modes, id: \.0) { mode, _, _, _ in
-                        ZStack {
-                            if snap.anc == mode {
-                                pillShape
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [activeColor.opacity(0.92), activeColor.opacity(0.74)],
-                                            startPoint: .top,
-                                            endPoint: .bottom
-                                        )
-                                    )
-                                    .glassEffect(.regular.tint(activeColor.opacity(0.35)), in: pillShape)
-                            } else {
-                                Color.clear
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 46)
-                    }
-                }
+            GeometryReader { geo in
+                let count = CGFloat(modes.count)
+                let spacing: CGFloat = 4
+                let segWidth = (geo.size.width - spacing * (count - 1)) / count
+                let activeIndex = CGFloat(modes.firstIndex(where: { $0.0 == snap.anc }) ?? 0)
 
-                HStack(spacing: 4) {
-                    ForEach(modes, id: \.0) { mode, label, symbol, _ in
-                        let isSelected = snap.anc == mode
-                        Button {
-                            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
-                            ancBinding(snap).wrappedValue = mode
-                        } label: {
-                            VStack(spacing: 2) {
-                                Image(systemName: symbol)
-                                    .font(.system(size: 14, weight: .medium))
-                                    .frame(height: 18)
-                                Text(label)
-                                    .font(.system(size: 10, weight: .medium))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
+                ZStack(alignment: .leading) {
+                    pillShape
+                        .fill(activeColor)
+                        .frame(width: segWidth, height: 46)
+                        .offset(x: activeIndex * (segWidth + spacing))
+                        .animation(.bouncy(duration: 0.34, extraBounce: 0.16), value: snap.anc)
+
+                    HStack(spacing: spacing) {
+                        ForEach(modes, id: \.0) { mode, label, symbol, _ in
+                            let isSelected = snap.anc == mode
+                            Button {
+                                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                                ancBinding(snap).wrappedValue = mode
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Image(systemName: symbol)
+                                        .font(.system(size: 14, weight: .medium))
+                                        .frame(height: 18)
+                                    Text(label)
+                                        .font(.system(size: 10, weight: .medium))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.75)
+                                }
+                                .frame(width: segWidth, height: 46)
+                                .foregroundStyle(isSelected ? Color.white : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.78)))
+                                .scaleEffect(isSelected ? 1.03 : 1.0)
+                                .contentShape(pillShape)
                             }
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 46)
-                            .foregroundStyle(isSelected ? Color.white : (colorScheme == .dark ? Color.secondary : Color.primary.opacity(0.78)))
-                            .scaleEffect(isSelected ? 1.03 : 1.0)
-                            .contentShape(pillShape)
+                            .buttonStyle(.plain)
+                            .disabled(snap.bothInCase)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(snap.bothInCase)
                     }
                 }
             }
-            .animation(.spring(response: 0.28, dampingFraction: 0.86), value: snap.anc)
+            .frame(height: 46)
             .padding(4)
             .frame(maxWidth: .infinity)
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
@@ -571,7 +565,7 @@ private struct BatteryRow: View {
                 .frame(minWidth: 56, maxWidth: .infinity, minHeight: 6, maxHeight: 6)
                 .opacity(isDimmed ? 0.45 : 1)
         }
-        .animation(.spring(response: 0.28, dampingFraction: 0.86), value: showBoltColumn)
+        .animation(.bouncy(duration: 0.32, extraBounce: 0.14), value: showBoltColumn)
         .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
     }
 }
