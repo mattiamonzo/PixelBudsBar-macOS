@@ -13,11 +13,17 @@ codesign --verify --deep --strict "$NEW"
 
 if [[ -d "$DEST" ]]; then rm -rf "$OLD"; cp -R "$DEST" "$OLD"; fi
 pkill -x PixelBudsBar || true
-sleep 1
+for _ in {1..10}; do
+    pgrep -x PixelBudsBar >/dev/null || break
+    sleep 0.5
+done
 rm -rf "$DEST"
 cp -R "$NEW" "$DEST"
 open "$DEST" || true
-sleep 6
+for _ in {1..20}; do
+    pgrep -x PixelBudsBar >/dev/null && break
+    sleep 0.5
+done
 
 echo "── Warning di compilazione ──"
 grep 'warning:' "$LOG" | sort -u || echo "nessuno"

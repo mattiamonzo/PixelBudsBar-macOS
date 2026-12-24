@@ -9,7 +9,11 @@ STR = r'"((?:\\.|[^"\\\n])*)"'
 IGNORE = {"Controllo rumore", "Controllo attivo del rumore"}
 INTERNAL = {"lastKnownCaseBattery", "lastKnownCaseTime", "pixelBudsBar.reopenSettings", "AppleLanguages"}
 
-code = {f.name: re.sub(r'(?m)^\s*//.*$', '', f.read_text(encoding="utf-8")) for f in SRC.glob("*.swift")}
+_STRIP_COMMENTS = re.compile(r'"(?:\\.|[^"\\\n])*"|//[^\n]*')
+def strip_comments(text: str) -> str:
+    return _STRIP_COMMENTS.sub(lambda m: m.group(0) if m.group(0).startswith('"') else '', text)
+
+code = {f.name: strip_comments(f.read_text(encoding="utf-8")) for f in SRC.glob("*.swift")}
 used = set()
 for t in code.values():
     for pat in (r'String\(\s*localized:\s*' + STR,
