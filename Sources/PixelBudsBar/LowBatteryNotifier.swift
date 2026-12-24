@@ -9,7 +9,6 @@ final class LowBatteryNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated private static let categoryID = "pixelBudsBar.lowBattery.category"
     nonisolated private static let snoozeActionID = "pixelBudsBar.lowBattery.snooze1h"
-    private static let cooldownInterval: TimeInterval = 10 * 60   // 10 minuti per gruppo
     nonisolated private static let snoozeInterval: TimeInterval = 60 * 60     // 1 ora via azione notifica
     private static let debounceInterval: TimeInterval = 1.5       // raggruppa pacchetti ravvicinati
 
@@ -128,7 +127,7 @@ final class LowBatteryNotifier: NSObject, UNUserNotificationCenterDelegate {
         if let until = snoozedUntil[group], now < until {
             return false
         }
-        if let last = lastNotifiedAt[group], now.timeIntervalSince(last) < Self.cooldownInterval {
+        if lastNotifiedAt[group] != nil {
             return false
         }
         return true
@@ -284,6 +283,14 @@ final class LowBatteryNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
@@ -294,6 +301,7 @@ final class LowBatteryNotifier: NSObject, UNUserNotificationCenterDelegate {
                 for raw in rawGroups {
                     if let group = Group(rawValue: raw) {
                         self.snoozedUntil[group] = until
+                        self.lastNotifiedAt.removeValue(forKey: group)
                     }
                 }
             }

@@ -34,3 +34,8 @@ walkthrough2.md
 .build-number
 .build_number
 .last_changelog_commit
+/screenshots/
+MODIFICHE.md
+Scripts/release.sh
+Scripts/release-build.sh
+Scripts/update-changelog.sh

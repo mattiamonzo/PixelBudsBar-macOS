@@ -70,7 +70,6 @@ struct BudsPopoverView: View {
 
             if model.linkStuck {
                 stuckLinkCard()
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
 
             if let snap = model.snapshot {
@@ -78,21 +77,15 @@ struct BudsPopoverView: View {
                 batteryRows(snap, live: live)
                 if live && !snap.bothInCase {
                     ancControl(snap)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
             }
 
             if let writeError = model.lastWriteError {
                 writeErrorBanner(writeError)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(outerPadding)
         .frame(minWidth: targetWidth == nil ? 228 : targetWidth, maxWidth: targetWidth)
-        .animation(
-            .interactiveSpring(response: 0.44, dampingFraction: 0.76, blendDuration: 0.18),
-            value: layoutSignature
-        )
         .environment(\.colorScheme, colorScheme)
         .modifier(LiquidGlassModifier())
         .onAppear {

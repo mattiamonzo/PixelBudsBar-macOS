@@ -8,7 +8,7 @@
   <a href="https://github.com/mattiamonzo/PixelBudsBar-macOS/releases/latest">
     <img src="https://img.shields.io/github/v/release/mattiamonzo/PixelBudsBar-macOS?style=flat-square&color=blue" alt="Release">
   </a>
-  <img src="https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple" alt="macOS">
+  <img src="https://img.shields.io/badge/macOS-26%2B-black?style=flat-square&logo=apple" alt="macOS">
   <img src="https://img.shields.io/badge/Swift-Menu%20Bar%20App-orange?style=flat-square&logo=swift" alt="Swift">
   <img src="https://img.shields.io/badge/Languages-6-brightgreen?style=flat-square" alt="Languages">
 </p>
@@ -74,7 +74,7 @@
 | **Dynamic UI** | Dynamic popover width to avoid truncation across languages, smooth animations, segmented pickers, fade transition for **Apple / Google naming style**, live disconnect timer (*"Not connected for more than 4 h"* without a background `TimelineView`), and charging bolt shown even while disconnected. |
 | **Quick Controls** | Mask-knockout **Conversation Detection** toggle directly inside the popover. |
 | **Menu Bar** | Choose between **icon-only (monochrome)** or **ANC mode indicator dot**, optional battery percentage (with case fallback), and selectable low-battery alert style (**Icon + battery** badge or **Red icon**). |
-| **Battery & Reliability** | Reads live notification thresholds directly from `UserDefaults`, refreshes the menu bar instantly on changes, detects low case battery even when `caseChargingKnown` is unset, avoids `.denied` notification loops, and fixes macOS Space switching on popover close. |
+| **Battery & Reliability** | Reads live notification thresholds directly from `UserDefaults`, refreshes the menu bar instantly on changes, avoids `.denied` notification loops, and fixes macOS Space switching on popover close. |
 | **Settings Redesign** | Unified General/Battery layout, page headers, **Shortcuts** in General, unified Balance footer, and manual restart banner where needed. |
 | **Localization** | **6 languages:** English (`en`), Italian (`it`, aligned with the official Pixel Buds app), German (`de`), Spanish (`es`), French (`fr`), and Japanese (`ja`). |
 | **Tooling & Diagnostics** | Improved clipboard copy and `OSLogStore` logging, reduced RPC log noise, `Scripts/install.sh` with rollback support, `check-app.py`, and automatic build numbering. |
@@ -93,7 +93,7 @@
 
 ### Option 2 — Build from Source
 
-**Requirements:** macOS 14 or later, Xcode / Swift toolchain.
+**Requirements:** macOS 26 or later, Xcode 26 / Command Line Tools 26.
 
     git clone https://github.com/mattiamonzo/PixelBudsBar-macOS.git
     cd PixelBudsBar-macOS

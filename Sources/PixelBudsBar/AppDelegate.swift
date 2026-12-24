@@ -228,7 +228,8 @@ observeBluetoothReconnects()
         p.contentViewController = hosting
         hosting.view.wantsLayer = true
         hosting.view.layer?.backgroundColor = NSColor.clear.cgColor
-        hosting.view.layer?.cornerRadius = 22
+        hosting.view.layer?.cornerRadius = 23
+        hosting.view.layer?.cornerCurve = .continuous
         hosting.view.layer?.masksToBounds = true
         panel = p
     }
@@ -286,9 +287,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         _ notification: IOBluetoothUserNotification,
         device: IOBluetoothDevice
     ) {
-        let cod = UInt32(device.classOfDevice)
-        let isBuds = (device.name ?? "").lowercased().contains("pixel buds")
-            && (cod == 0x240404 || cod == 0x244404)
+        let isBuds = MaestroChannelOpener.isBuds(device)
         guard isBuds else { return }
         // Only intervene when we're idle or wedged in an error. We must NOT
         // interrupt an in-progress connect (`.connecting`) — that includes the
@@ -410,23 +409,17 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         repositionPanel(animated: false)
         refreshStatusItem()
 
-        NotificationCenter.default.removeObserver(self, name: NSWindow.didResizeNotification, object: p)
-        NotificationCenter.default.addObserver(
-            forName: NSWindow.didResizeNotification,
-            object: p,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.repositionPanel(animated: false)
-            }
-        }
-
         if let m = clickOutsideMonitor {
             NSEvent.removeMonitor(m)
         }
         clickOutsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             self?.closePanel()
         }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard let win = notification.object as? NSWindow, win === panel, win.isVisible else { return }
+        repositionPanel(animated: false)
     }
 
     private func repositionPanel(animated: Bool = false) {
