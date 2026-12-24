@@ -186,7 +186,7 @@ observeBluetoothReconnects()
     }
 
     private func settingsAppearance() -> NSAppearance? {
-        NSAppearance(named: .aqua)
+        panelAppearance()
     }
 
     private func pinWindowToCurrentSpace(_ window: NSWindow?, center: Bool = false) {

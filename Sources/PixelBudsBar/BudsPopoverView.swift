@@ -68,20 +68,18 @@ struct BudsPopoverView: View {
         VStack(alignment: .leading, spacing: 12) {
             header
 
+            if model.linkStuck {
+                stuckLinkCard()
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+
             if let snap = model.snapshot {
                 let live = model.showsLiveData
-                if !live && model.connectionState != .notConnected && model.connectionState != .connecting {
-                    notLiveNotice(since: snap.updatedAt)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
                 batteryRows(snap, live: live)
                 if live && !snap.bothInCase {
                     ancControl(snap)
                         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
-            } else if case .error(let message) = model.connectionState {
-                errorView(message)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
 
             if let writeError = model.lastWriteError {
@@ -107,50 +105,6 @@ struct BudsPopoverView: View {
     }
     }
 
-    private func notLiveNotice(since: Date) -> some View {
-        let isError: Bool = { if case .error = model.connectionState { return true } else { return false } }()
-        let title: String
-        if model.linkStuck {
-            title = String(localized: "The Mac's Bluetooth channel to the buds is stuck", comment: "Notice when the system RFCOMM channel is wedged")
-        } else if isError {
-            title = String(localized: "Can't reach the buds' controls", comment: "Notice when the control channel can't be opened")
-        } else if model.connectionState == .notConnected {
-            title = String(localized: "Not connected to this Mac", comment: "Notice when there is no live connection to the buds")
-        } else {
-            title = String(localized: "Connecting…", comment: "Notice while reconnecting")
-        }
-        return HStack(alignment: .top, spacing: 6) {
-            Image(systemName: isError ? "exclamationmark.triangle.fill" : "antenna.radiowaves.left.and.right.slash")
-                .foregroundStyle(isError ? .orange : .secondary)
-                .imageScale(.small)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.caption)
-                    .fixedSize(horizontal: false, vertical: true)
-                if model.linkStuck {
-                    Text("Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds.",
-                         comment: "Explains the stuck-channel state and the reset")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button(String(localized: "Reset Bluetooth link", comment: "Button that drops and restores the Bluetooth link")) {
-                        model.resetBluetoothLink()
-                    }
-                    .controlSize(.small)
-                    .padding(.top, 2)
-                } else if isError {
-                    Button(String(localized: "Reconnect", comment: "Reconnect button")) {
-                        model.forceReconnect()
-                    }
-                    .controlSize(.small)
-                    .padding(.top, 2)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quaternary.opacity(0.5)))
-    }
 
     private func writeErrorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 6) {
@@ -170,8 +124,8 @@ struct BudsPopoverView: View {
             }
             .buttonStyle(.borderless)
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.orange.opacity(0.1)))
+        .padding(10)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var header: some View {
@@ -330,30 +284,31 @@ struct BudsPopoverView: View {
         .font(.caption)
     }
 
-    private func errorView(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Couldn't connect", systemImage: "exclamationmark.triangle")
-                .font(.subheadline)
+    private func stuckLinkCard() -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(String(localized: "The Mac's Bluetooth channel to the buds is stuck", comment: "Notice when the system RFCOMM channel is wedged"),
+                  systemImage: "exclamationmark.triangle.fill")
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.orange)
-            Text(message)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Audio is fine, but battery and settings can't update. Resetting the link fixes it; sound drops for a few seconds.",
+                 comment: "Explains the stuck-channel state and the reset")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if model.linkStuck {
-                Button(String(localized: "Reset Bluetooth link", comment: "Button that drops and restores the Bluetooth link")) {
-                    model.resetBluetoothLink()
-                }
-                .controlSize(.small)
-            } else {
-                Button {
-                    model.forceReconnect()
-                } label: {
-                    Label(String(localized: "Reconnect", comment: "Reconnect button"),
-                          systemImage: "arrow.clockwise")
-                }
-                .controlSize(.small)
+            Button {
+                model.resetBluetoothLink()
+            } label: {
+                Text(String(localized: "Reset Bluetooth link", comment: "Button that drops and restores the Bluetooth link"))
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.glass)
+            .controlSize(.regular)
+            .padding(.top, 2)
         }
+        .padding(14)
+        .frame(width: 280, alignment: .leading)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private func batteryRows(_ snap: BudsViewModel.BudsSnapshot, live: Bool) -> some View {
@@ -450,14 +405,16 @@ struct BudsPopoverView: View {
                 let count = CGFloat(modes.count)
                 let spacing: CGFloat = 4
                 let segWidth = (geo.size.width - spacing * (count - 1)) / count
-                let activeIndex = CGFloat(modes.firstIndex(where: { $0.0 == snap.anc }) ?? 0)
+                let activeIndex = modes.firstIndex(where: { $0.0 == snap.anc })
 
                 ZStack(alignment: .leading) {
-                    pillShape
-                        .fill(activeColor)
-                        .frame(width: segWidth, height: 46)
-                        .offset(x: activeIndex * (segWidth + spacing))
-                        .animation(.bouncy(duration: 0.34, extraBounce: 0.16), value: snap.anc)
+                    if let activeIndex {
+                        pillShape
+                            .fill(activeColor)
+                            .frame(width: segWidth, height: 46)
+                            .offset(x: CGFloat(activeIndex) * (segWidth + spacing))
+                            .animation(.bouncy(duration: 0.34, extraBounce: 0.16), value: snap.anc)
+                    }
 
                     HStack(spacing: spacing) {
                         ForEach(modes, id: \.0) { mode, label, symbol, _ in
@@ -587,31 +544,13 @@ private struct BatteryBar: View {
 
     var body: some View {
         GeometryReader { geo in
-            let fillWidth = max(geo.size.height, geo.size.width * fraction)
             ZStack(alignment: .leading) {
                 Capsule()
                     .fill(Color.primary.opacity(0.14))
                 if percent > 0 {
                     Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [baseColor.opacity(0.90), baseColor.opacity(0.78)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .overlay(
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [.white.opacity(0.24), .white.opacity(0.03), .clear],
-                                        startPoint: .top,
-                                        endPoint: .center
-                                    )
-                                )
-                        )
-                        
-                        .frame(width: fillWidth)
+                        .fill(baseColor)
+                        .frame(width: max(geo.size.height, geo.size.width * fraction))
                         .animation(.spring(response: 0.45, dampingFraction: 0.78), value: percent)
                 }
             }
