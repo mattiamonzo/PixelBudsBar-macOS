@@ -55,6 +55,7 @@ struct SettingsView: View {
 
     @State private var selectedTab: SettingsTab? = .general
     @State private var language: String = SettingsView.currentLanguageCode()
+    @ObservedObject private var updater = UpdaterController.shared
     @State private var needsRestart = false
     @State private var exportStatus: String? = nil
 
@@ -148,6 +149,15 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var generalForm: some View {
+        Section("Updates") {
+            Button {
+                updater.checkForUpdates()
+            } label: {
+                Label("Check for Updates…", systemImage: "arrow.triangle.2.circlepath")
+            }
+            .disabled(!updater.canCheckForUpdates)
+        }
+
         Section("Startup and behavior") {
             Toggle(isOn: Binding(
                 get: { loginItem.state == .enabled || loginItem.state == .requiresApproval },

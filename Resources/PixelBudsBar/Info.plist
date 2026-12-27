@@ -32,5 +32,11 @@
 	<string>PixelBudsBar talks to your Pixel Buds Pro over Bluetooth to read battery levels and control noise cancellation.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/mattiamonzo/PixelBudsBar-macOS/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>/7pZCP2W5qpQ2IpnBjYj2mCrCpdXTbLdmUR8A0ZrjfU=</string>
 </dict>
 </plist>

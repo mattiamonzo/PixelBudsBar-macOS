@@ -55,6 +55,18 @@ mkdir -p "$APP_DIR/Contents/Resources"
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/PixelBudsBar"
 if [[ "$CONFIG" == "release" ]]; then strip -x "$APP_DIR/Contents/MacOS/PixelBudsBar"; fi
 
+# Embed Sparkle.framework and add @rpath so dyld finds it at runtime
+SPARKLE_FW="$ROOT/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+if [[ -d "$SPARKLE_FW" ]]; then
+    echo "→ Embedding Sparkle.framework…"
+    mkdir -p "$APP_DIR/Contents/Frameworks"
+    cp -R "$SPARKLE_FW" "$APP_DIR/Contents/Frameworks/"
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP_DIR/Contents/MacOS/PixelBudsBar" 2>/dev/null || true
+else
+    echo "✗ Sparkle.framework non trovato in $SPARKLE_FW"
+    exit 1
+fi
+
 # Copy the SPM resource bundles (localisation strings and other target
 # resources) for the app target *and* its dependencies — KeyboardShortcuts
 # ships its strings this way and its Bundle.module calls fatalError() when the
@@ -110,10 +122,29 @@ if [[ -f "$ICON_SRC" ]]; then
 fi
 
 # ── 4. Code-sign ──────────────────────────────────────────────────────────────
-# This fork drops the Sparkle auto-updater: updates come only from rebuilding
-# reviewed source.
+SIGN_ID="${IDENTITY:--}"
+SPARKLE_IN_APP="$APP_DIR/Contents/Frameworks/Sparkle.framework"
+
+sign_sparkle() {
+    local opts=(--force --sign "$SIGN_ID")
+    if [[ -n "$IDENTITY" ]]; then opts+=(--options runtime); fi
+    if [[ -d "$SPARKLE_IN_APP" ]]; then
+        for helper in \
+            "$SPARKLE_IN_APP/Versions/B/XPCServices/Installer.xpc" \
+            "$SPARKLE_IN_APP/Versions/B/XPCServices/Downloader.xpc" \
+            "$SPARKLE_IN_APP/Versions/B/Updater.app" \
+            "$SPARKLE_IN_APP/Versions/B/Autoupdate" \
+            "$SPARKLE_IN_APP"; do
+            if [[ -e "$helper" ]]; then
+                codesign "${opts[@]}" "$helper"
+            fi
+        done
+    fi
+}
+
 if [[ -n "$IDENTITY" ]]; then
     echo "→ Signing with Developer ID: $IDENTITY"
+    sign_sparkle
     codesign --force \
              --options runtime \
              --entitlements "$ENTITLEMENTS" \
@@ -121,6 +152,7 @@ if [[ -n "$IDENTITY" ]]; then
              "$APP_DIR"
 else
     echo "→ Ad-hoc signing (local use only; set CODESIGN_IDENTITY for a release build)…"
+    sign_sparkle
     # Entitlements apply to local builds too, so the sandbox is always on.
     codesign --force \
              --entitlements "$ENTITLEMENTS" \
