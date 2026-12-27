@@ -100,7 +100,7 @@
 
        xattr -cr /Applications/PixelBudsBar.app
 
-### Option 2 — Build from Source
+### Option 3 — Build from Source
 
 **Requirements:** macOS 26 or later (the DMG is for Apple Silicon), Xcode 26 / Command Line Tools 26.
 
