@@ -51,7 +51,6 @@ struct SettingsView: View {
     @AppStorage(LowBatteryNotifier.enabledKey) private var lowBatteryNotificationsEnabled = true
     @AppStorage(LowBatteryNotifier.thresholdKey) private var lowBatteryThreshold = 15
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
-    @AppStorage("monochromeStyle") private var monochromeStyle = false
     @AppStorage("namingStyle") private var namingStyle = "google"
 
     @State private var selectedTab: SettingsTab? = .general
@@ -210,7 +209,6 @@ struct SettingsView: View {
         }
 
         Section("Menu bar") {
-            Toggle("Show mode dot in menu bar", isOn: Binding(get: { !monochromeStyle }, set: { monochromeStyle = !$0 }))
             Toggle("Battery percentage in menu bar", isOn: $showPercentInMenuBar)
             Toggle("Include case in menu bar", isOn: $showCaseInMenuBar).disabled(!showPercentInMenuBar)
         }

@@ -25,7 +25,6 @@ struct PixelPopoverView: View {
     let snap: BudsViewModel.BudsSnapshot
     let live: Bool
     let colorScheme: ColorScheme
-    let monochromeStyle: Bool
     let onSelectAnc: (MaestroPw_AncState) -> Void
     let ancIconProvider: (String, Bool) -> AnyView
     var accentTick = 0

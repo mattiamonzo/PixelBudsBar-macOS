@@ -71,7 +71,6 @@ private var statusItem: NSStatusItem!
                 [
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showPercentInMenuBar") ? 1 : 0,
                     UserDefaults.standard.bool(forKey: "pixelBudsBar.showCaseInMenuBar") ? 1 : 0,
-                    UserDefaults.standard.bool(forKey: "monochromeStyle") ? 1 : 0,
                     UserDefaults.standard.integer(forKey: LowBatteryNotifier.thresholdKey)
                 ]
             }
@@ -310,11 +309,7 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
                                    accessibilityDescription: "Pixel Buds — error")
             button.title = ""
         } else {
-            // ANC badge: only show a colored dot when ANC is actively doing
-            // something. For Off/Unknown we keep the plain template so the
-            // icon still inverts on click and follows label color naturally.
-            let ancBadge = (model.showsLiveData && !UserDefaults.standard.bool(forKey: "monochromeStyle")) ? Self.ancBadgeColor(for: model.snapshot?.anc) : nil
-            button.image = Self.budsIcon(ancBadge: ancBadge, connected: model.showsLiveData || (panel?.isVisible == true))
+            button.image = Self.budsIcon(connected: model.showsLiveData || (panel?.isVisible == true))
             button.title = Self.menuBarPercentTitle(snapshot: model.snapshot, live: model.showsLiveData)
         }
     }
@@ -336,15 +331,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         }
         guard let low = values.min() else { return "" }
         return " \(low)%"
-    }
-
-    private static func ancBadgeColor(for state: MaestroPw_AncState?) -> NSColor? {
-        switch state {
-        case .active:   return .systemBlue
-        case .aware:    return .systemGreen
-        case .adaptive: return .systemPurple
-        default:        return nil
-        }
     }
 
     // MARK: - Popover lifecycle
@@ -756,13 +742,8 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         return nil
     }()
 
-    /// Compose the menu-bar icon with optional badges:
-    /// - `ancBadge`: bottom-right colored dot reflecting current ANC state.
-    /// - `lowBattery`: top-right red dot when any source is below the
-    ///   notifier's threshold. Stays visible regardless of the popover state.
-    /// When neither badge is set, returns the bare template so AppKit keeps
-    /// handling tinting and click-inversion natively.
-    private static func budsIcon(ancBadge: NSColor?, connected: Bool) -> NSImage? {
+    /// Menu-bar icon, dimmed when the buds are not connected.
+    private static func budsIcon(connected: Bool) -> NSImage? {
         guard let template = budsTemplate else { return nil }
         let total = iconSize
         let base = iconSize
@@ -776,10 +757,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
             (connected ? .labelColor : NSColor.labelColor.withAlphaComponent(0.45)).setFill()
             dr.fill()
             template.draw(in: dr, from: .zero, operation: .destinationIn, fraction: 1.0)
-            if let badge = ancBadge {
-                let d: CGFloat = 7, ins: CGFloat = 0.5
-                drawBadgeDot(in: NSRect(x: ir.maxX - d - ins, y: ir.minY + ins, width: d, height: d), color: badge)
-            }
             return true
         }
         composite.size = total
@@ -788,19 +765,6 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
         return composite
     }
 
-    /// Punch a transparent halo + fill a colored dot. Shared by the ANC and
-    /// low-battery badges so they look consistent when both are visible.
-    private static func drawBadgeDot(in dotRect: NSRect, color: NSColor) {
-        let haloRect = dotRect.insetBy(dx: -1.5, dy: -1.5)
-        NSColor.clear.setFill()
-        let halo = NSBezierPath(ovalIn: haloRect)
-        NSGraphicsContext.current?.cgContext.setBlendMode(.clear)
-        halo.fill()
-        NSGraphicsContext.current?.cgContext.setBlendMode(.normal)
-
-        color.setFill()
-        NSBezierPath(ovalIn: dotRect).fill()
-    }
 }
 
 

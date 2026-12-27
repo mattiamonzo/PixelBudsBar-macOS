@@ -7,7 +7,6 @@ private final class SpinBox: ObservableObject {
 
 struct BudsPopoverView: View {
     @AppStorage("showConversationDetectionButton") private var showConversationDetectionButton = true
-    @AppStorage("monochromeStyle") private var monochromeStyle = false
     @ObservedObject var model: BudsViewModel
     @AppStorage("namingStyle") private var namingStyle = "google"
     @State private var accentTick = 0
@@ -93,7 +92,6 @@ struct BudsPopoverView: View {
                         snap: snap,
                         live: live,
                         colorScheme: colorScheme,
-                        monochromeStyle: monochromeStyle,
                         onSelectAnc: { mode in ancBinding(snap).wrappedValue = mode },
                         ancIconProvider: { name, isSvg in AnyView(ancIcon(name: name, isCustomSvg: isSvg)) },
                         accentTick: accentTick
@@ -168,7 +166,7 @@ struct BudsPopoverView: View {
                         systemName: "person.wave.2",
                         help: String(localized: "Conversation detection"),
                         rotation: 0,
-                        tint: convOn ? (monochromeStyle ? .primary : .accentColor) : .primary,
+                        tint: convOn ? .primary : .primary,
                         isActive: convOn,
                         showSlash: !convOn,
                         isEnabled: true
@@ -427,7 +425,7 @@ struct BudsPopoverView: View {
 
         let pillShape = RoundedRectangle(cornerRadius: 13, style: .continuous)
 
-        let activeColor = monochromeStyle ? Color.accentColor : (modes.first(where: { $0.0 == snap.anc })?.3 ?? .blue)
+        let activeColor = Color.accentColor
 
         return VStack(alignment: .leading, spacing: 6) {
             Text(namingStyle.hasPrefix("apple") ? String(localized: "Noise Control", comment: "ANC section header (Apple style)") : String(localized: "Active Noise Control", comment: "ANC section header (Google style)"))
