@@ -389,12 +389,19 @@ struct BudsPopoverView: View {
     }
 
 
+    private func svgIcon(_ name: String) -> NSImage? {
+        let key = "svg-\(name)" as NSString
+        if let hit = BudsAsset.cache.object(forKey: key) { return hit }
+        guard let url = Bundle.module.url(forResource: name, withExtension: "svg"),
+              let img = NSImage(contentsOf: url) else { return nil }
+        img.isTemplate = true
+        BudsAsset.cache.setObject(img, forKey: key)
+        return img
+    }
+
     @ViewBuilder
     private func ancIcon(name: String, isCustomSvg: Bool) -> some View {
-        if isCustomSvg,
-           let url = Bundle.module.url(forResource: name, withExtension: "svg"),
-           let nsImage = NSImage(contentsOf: url) {
-            let _ = (nsImage.isTemplate = true)
+        if isCustomSvg, let nsImage = svgIcon(name) {
             Image(nsImage: nsImage)
                 .renderingMode(.template)
                 .resizable()
@@ -455,8 +462,7 @@ struct BudsPopoverView: View {
                                 ancBinding(snap).wrappedValue = mode
                             } label: {
                                 VStack(spacing: 2) {
-                                    Image(systemName: symbol)
-                                        .font(.system(size: 14, weight: .medium))
+                                    AppleNoiseIcon(mode: mode)
                                         .frame(height: 18)
                                     Text(label)
                                         .font(.system(size: 10, weight: .medium))

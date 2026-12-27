@@ -2,7 +2,16 @@ import SwiftUI
 import AppKit
 
 enum BudsAsset {
+    nonisolated(unsafe) static let cache = NSCache<NSString, NSImage>()
+
     static func image(named baseName: String) -> NSImage? {
+        if let hit = cache.object(forKey: baseName as NSString) { return hit }
+        let img = load(baseName)
+        if let img { cache.setObject(img, forKey: baseName as NSString) }
+        return img
+    }
+
+    private static func load(_ baseName: String) -> NSImage? {
         var candidates: [Bundle] = []
 
         if let url = Bundle.main.url(forResource: "PixelBudsMacOS_PixelBudsBar", withExtension: "bundle"),

@@ -222,8 +222,8 @@ struct SettingsView: View {
                 Text("Dark").tag("dark")
             }.pickerStyle(.segmented)
             Picker("Popover style", selection: $namingStyle) {
-                Text(verbatim: "Apple").tag("apple")
-                Text(verbatim: "Apple 2").tag("apple2")
+                Text(verbatim: "Original").tag("apple")
+                Text(verbatim: "Apple").tag("apple2")
                 Text(verbatim: "Google").tag("google")
             }.pickerStyle(.segmented)
             Toggle("Show conversation detection in popover", isOn: $showConversationDetectionButton)

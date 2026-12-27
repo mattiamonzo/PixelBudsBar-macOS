@@ -36,7 +36,7 @@ struct AirStylePopoverView: View {
                         !live || snap.caseStale || !snap.caseChargingKnown)
             }
             .padding(.vertical, 10)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
 
             if live && !snap.bothInCase {
                 Text("Noise Control")
@@ -51,7 +51,7 @@ struct AirStylePopoverView: View {
                     if showConversation, let on = snap.conversationDetection {
                         Divider().padding(.horizontal, 8).padding(.vertical, 3)
                         HStack(spacing: 10) {
-                            circle("waveform", selected: on)
+                            circle("person.wave.2.fill", selected: on)
                             Text("Conversation detection").font(.system(size: 13))
                             Spacer()
                             Toggle("", isOn: Binding(get: { on }, set: { onConversation($0) }))
@@ -64,7 +64,7 @@ struct AirStylePopoverView: View {
                     }
                 }
                 .padding(6)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
             }
         }
     }
@@ -82,7 +82,10 @@ struct AirStylePopoverView: View {
             onSelectAnc(mode)
         } label: {
             HStack(spacing: 10) {
-                circle(symbol, selected: snap.anc == mode)
+                AppleNoiseIcon(mode: mode)
+                    .foregroundStyle(snap.anc == mode ? Color.white : Color.primary)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(snap.anc == mode ? Color.accentColor : Color.primary.opacity(0.10)))
                 Text(label).font(.system(size: 13))
                 Spacer()
             }

@@ -1,3 +1,16 @@
+## 1.2.0
+
+### Novità
+- Tre stili del popover, selezionabili nelle Impostazioni: Apple, Apple 2 (menu in stile AirPods) e Google.
+- Stile Google ispirato all'app Pixel Buds: anelli batteria, blocco unico delle modalità, tema chiaro e scuro.
+- Lo stile Google segue il colore di accento del Mac.
+- Icone delle modalità in stile Apple.
+
+### Miglioramenti
+- Immagini e icone caricate una sola volta: popover più leggero.
+- Rimosso il pallino della modalità nella barra dei menu.
+- Traduzioni aggiornate e pulizia del codice inutilizzato.
+
 # Novità di Pixel Buds Bar
 
 ## Versione 0.2.32

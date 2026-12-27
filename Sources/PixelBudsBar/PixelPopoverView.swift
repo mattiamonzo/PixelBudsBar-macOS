@@ -155,8 +155,7 @@ struct PixelPopoverView: View {
     }
 
     @ViewBuilder private func image(_ name: String) -> some View {
-        if let url = Bundle.module.url(forResource: name, withExtension: "png"),
-           let nsImage = NSImage(contentsOf: url) {
+        if let nsImage = BudsAsset.image(named: name) {
             Image(nsImage: nsImage).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
         } else {
             Image(systemName: "earbuds").font(.system(size: 20))
