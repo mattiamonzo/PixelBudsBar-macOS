@@ -29,22 +29,26 @@
 
 <table align="center">
   <tr>
-    <th align="center">Connected</th>
-    <th align="center">Disconnected</th>
+    <th align="center">Google Style</th>
+    <th align="center">Apple Style</th>
+    <th align="center">Original Style</th>
   </tr>
   <tr>
     <td align="center" valign="middle">
-      <img src="docs/screenshots/popover-connected.png" width="380" alt="Connected Popover">
+      <img src="docs/screenshots/popover-google.png" width="260" alt="Google Style Popover">
     </td>
     <td align="center" valign="middle">
-      <img src="docs/screenshots/popover-disconnected.png" width="380" alt="Disconnected Popover">
+      <img src="docs/screenshots/popover-apple.png" width="260" alt="Apple Style Popover">
+    </td>
+    <td align="center" valign="middle">
+      <img src="docs/screenshots/popover-original.png" width="260" alt="Original Style Popover">
     </td>
   </tr>
 </table>
 
 <p align="center">
   <img src="docs/screenshots/settings.png" width="520" alt="Settings"><br>
-  <sub><strong>Settings</strong> — Unified layout with theme picker, menu bar options, shortcuts, and diagnostics</sub>
+  <sub><strong>Settings</strong> — Unified layout with Sparkle Updates, Original / Apple / Google style switcher, theme picker, menu bar options, shortcuts, and diagnostics</sub>
 </p>
 
 <p align="center">
