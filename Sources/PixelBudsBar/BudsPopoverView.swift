@@ -112,7 +112,7 @@ struct BudsPopoverView: View {
         .onAppear {
             Task { @MainActor in
                 model.clearSnapshotIfExpired()
-                model.acquireConnection()
+                model.acquireConnection(); model.refreshOnOpen()
             }
         }
         .onDisappear { Task { @MainActor in model.releaseConnection() } }
@@ -189,7 +189,7 @@ struct BudsPopoverView: View {
                 }
 
                 headerCircleButton(
-                    systemName: "gearshape",
+                    systemName: namingStyle == "google" ? "ellipsis.rectangle" : "gearshape",
                     help: String(localized: "Settings…"),
                     rotation: 0
                 ) {
@@ -290,8 +290,8 @@ struct BudsPopoverView: View {
                     Circle().fill(.secondary).frame(width: 6, height: 6)
                     Text(disconnectedStatusText(at: Date()))
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: true, vertical: true)
                 }
             case .error:
                 HStack(spacing: 4) {
@@ -361,25 +361,23 @@ struct BudsPopoverView: View {
                     percent: Int(snap.caseBattery),
                     charging: snap.caseCharging,
                     placement: nil,
-                    stale: snap.caseStale || !live,
+                    stale: !live || (snap.caseStale && BudsViewModel.caseReadingIsOld),
                     isCase: true,
                     disconnected: !live,
                 showBoltColumn: anyBolt
             )
             } else {
-                if let savedPct = BudsViewModel.cachedCaseBattery() {
                     BatteryRow(
                         iconName: "case_closed",
                         label: String(localized: "Case", comment: "Battery case label"),
-                        percent: savedPct,
+                        percent: BudsViewModel.cachedCaseBattery() ?? 0,
                         charging: false,
                         placement: nil,
-                        stale: true,
+                        stale: !live || BudsViewModel.caseReadingIsOld,
                         isCase: true,
                         disconnected: !live,
                 showBoltColumn: anyBolt
             )
-                }
             }
         }
         .padding(.horizontal, 12)
@@ -514,7 +512,7 @@ private struct BatteryRow: View {
     var showBoltColumn = false
 
     private var isDimmed: Bool {
-        disconnected || (stale && !isCase)
+        disconnected || stale || percent <= 0
     }
 
     var body: some View {
@@ -552,7 +550,7 @@ private struct BatteryRow: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.75)))
                 }
 
-                Text("\(percent)%")
+                Text(verbatim: percent > 0 ? "\(percent)%" : "--")
                     .font(.system(size: 13, weight: .medium).monospacedDigit())
                     .foregroundStyle(isDimmed ? Color.secondary : Color.primary)
                     .lineLimit(1)
@@ -577,12 +575,7 @@ private struct BatteryBar: View {
         CGFloat(max(0, min(100, percent))) / 100.0
     }
 
-    private var baseColor: Color {
-        if charging { return .green }
-        if percent <= 20 { return .red }
-        if percent <= 50 { return Color(red: 0.98, green: 0.74, blue: 0.02) }
-        return .green
-    }
+    private var baseColor: Color { batteryColor(Int(percent), charging: charging) }
 
     var body: some View {
         GeometryReader { geo in

@@ -230,7 +230,7 @@
 "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device.";
 "Not connected for %d min" = "Not connected for %d min";
 "Not connected for %d h" = "Not connected for %d h";
-"Not connected for more than 4 h" = "Pixel Buds not connected for more than 4 h";
+"Not connected for more than 4 h" = "Not connected\nfor over 4 h";
 "Preset" = "Preset";
 "Shortcuts" = "Shortcuts";
 "Charge your earbuds: left earbud at %d%%." = "Charge your Pixel Buds, left earbud at %d%%.";

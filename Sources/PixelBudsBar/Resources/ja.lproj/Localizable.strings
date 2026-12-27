@@ -223,7 +223,7 @@
 "These settings are stored on the earbuds firmware rather than in the app; changes sync with the device." = "これらの設定はアプリではなくイヤホン本体のファームウェアに保存され、デバイスと同期されます。";
 "Not connected for %d min" = "未接続（%d分）";
 "Not connected for %d h" = "未接続（%d時間）";
-"Not connected for more than 4 h" = "Pixel Buds は4時間以上未接続";
+"Not connected for more than 4 h" = "4時間以上\n未接続";
 "Preset" = "プリセット";
 "Shortcuts" = "ショートカット";
 "Charge your earbuds: left earbud at %d%%." = "Pixel Budsを充電してください、左イヤホンは%d%%です。";

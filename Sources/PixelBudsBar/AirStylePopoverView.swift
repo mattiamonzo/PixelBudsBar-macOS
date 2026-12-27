@@ -33,7 +33,7 @@ struct AirStylePopoverView: View {
                 battery("left_bud", "Left", Int(snap.leftBattery), snap.leftCharging, snap.leftStale || !live)
                 battery("right_bud", "Right", Int(snap.rightBattery), snap.rightCharging, snap.rightStale || !live)
                 battery("case_closed", "Case", caseLevel, snap.caseCharging,
-                        !live || snap.caseStale || !snap.caseChargingKnown)
+                        !live || ((snap.caseStale || !snap.caseChargingKnown) && BudsViewModel.caseReadingIsOld))
             }
             .padding(.vertical, 10)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
@@ -109,6 +109,7 @@ struct AirStylePopoverView: View {
             HStack(spacing: 3) {
                 Text(verbatim: level > 0 ? "\(level)%" : "--")
                     .font(.system(size: 12, weight: .medium).monospacedDigit())
+                    .foregroundStyle(level > 0 && level <= 50 && !charging ? batteryColor(level, charging: false) : Color.primary)
                 if charging {
                     Image(systemName: "bolt.fill").font(.system(size: 9)).foregroundStyle(.green)
                 }

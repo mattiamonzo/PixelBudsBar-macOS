@@ -53,6 +53,7 @@ mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
 
 cp "$BIN_PATH" "$APP_DIR/Contents/MacOS/PixelBudsBar"
+if [[ "$CONFIG" == "release" ]]; then strip -x "$APP_DIR/Contents/MacOS/PixelBudsBar"; fi
 
 # Copy the SPM resource bundles (localisation strings and other target
 # resources) for the app target *and* its dependencies — KeyboardShortcuts

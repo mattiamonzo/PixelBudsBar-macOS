@@ -70,6 +70,22 @@
 
 ---
 
+## Compatibility
+
+| Earbuds | Status |
+|---|---|
+| Pixel Buds Pro 2 | ✅ Tested |
+| Pixel Buds Pro | ⚠️ Should work (no Adaptive mode), not tested |
+| Pixel Buds 2a | ⚠️ May work (no Adaptive mode in this app), not tested |
+| Pixel Buds A-Series, 2nd gen and older | ❌ Not supported |
+| Other brands | ❌ Not supported |
+
+- Requires **macOS 26 or later**. The prebuilt DMG is for **Apple Silicon**; Intel Macs are untested.
+- Pair the earbuds in macOS Bluetooth settings first.
+- Other apps talking to the buds (e.g. the Pixel Buds web app) may block the connection.
+
+> **Disclaimer:** unofficial project, not affiliated with or endorsed by Google or Apple. It relies on the reverse-engineered Maestro protocol, so a firmware update may break features at any time. Provided as is, without warranty.
+
 ## Install
 
 ### Option 1 — Prebuilt `.dmg` (Recommended)

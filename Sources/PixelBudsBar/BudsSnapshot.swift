@@ -126,6 +126,10 @@ extension BudsViewModel {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCaseTimeKey)
     }
 
+    static var caseReadingIsOld: Bool {
+        Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: lastCaseTimeKey) > 15 * 60
+    }
+
     static func cachedCaseBattery() -> Int? {
         let defaults = UserDefaults.standard
         let savedPct = defaults.integer(forKey: lastCaseBatteryKey)

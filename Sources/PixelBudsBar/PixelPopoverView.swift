@@ -76,7 +76,7 @@ struct PixelPopoverView: View {
                          charging: snap.leftCharging, stale: snap.leftStale || !live,
                          label: String(localized: "Left", comment: "Earbud side label"))
                 ringCard(caseIsOpen ? "case_open" : "case_closed", size: ring * 0.68, percent: casePercent,
-                         charging: snap.caseCharging, stale: caseIsLive ? (snap.caseStale || !live) : true,
+                         charging: snap.caseCharging, stale: !live || ((!caseIsLive || snap.caseStale) && BudsViewModel.caseReadingIsOld),
                          label: String(localized: "Case", comment: "Battery case label"))
                 ringCard("right_bud", size: ring * 0.54, percent: Int(snap.rightBattery),
                          charging: snap.rightCharging, stale: snap.rightStale || !live,
@@ -102,7 +102,7 @@ struct PixelPopoverView: View {
                 Circle().fill(disk).padding(line * 1.2)
                 arc(from: gap / 2, to: 1 - gap / 2, color: disk)
                 if value > 0 {
-                    arc(from: gap / 2, to: gap / 2 + span, color: green.opacity(stale ? 0.5 : 1))
+                    arc(from: gap / 2, to: gap / 2 + span, color: (charging || value > 50 ? green : batteryColor(value, charging: false)).opacity(stale ? 0.5 : 1))
                 }
                 image(icon)
                     .frame(width: size, height: size)
@@ -132,7 +132,7 @@ struct PixelPopoverView: View {
 
     private func badgeView(charging: Bool, level: Int) -> some View {
         ZStack {
-            Circle().fill(green)
+            Circle().fill(charging || level > 50 || level <= 0 ? green : batteryColor(level, charging: false))
             if charging {
                 Image(systemName: "bolt.fill")
                     .font(.system(size: badge * 0.56, weight: .bold))
@@ -143,7 +143,7 @@ struct PixelPopoverView: View {
                     RoundedRectangle(cornerRadius: 0.5).frame(width: badge * 0.17, height: badge * 0.09)
                     RoundedRectangle(cornerRadius: 1.5).frame(width: badge * 0.34, height: badge * 0.52)
                         .overlay(alignment: .top) {
-                            Rectangle().fill(green)
+                            Rectangle().fill(level > 50 || level <= 0 ? green : batteryColor(level, charging: false))
                                 .frame(width: badge * 0.18, height: badge * 0.36 * CGFloat(100 - level) / 100)
                                 .padding(.top, badge * 0.08)
                         }

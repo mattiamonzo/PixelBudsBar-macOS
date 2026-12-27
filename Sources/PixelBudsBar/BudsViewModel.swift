@@ -67,6 +67,19 @@ final class BudsViewModel: ObservableObject {
         forceReconnect()   // also opens the reacquire window
     }
 
+    private var lastOpenRefresh = Date.distantPast
+
+    /// All'apertura del popover: un solo tentativo per avere dati freschi,
+    /// anche se le cuffie ora non risultano collegate al Mac.
+    func refreshOnOpen() {
+        guard connectionState != .connected,
+              Date().timeIntervalSince(lastOpenRefresh) > 30 else { return }
+        lastOpenRefresh = Date()
+        forceReconnect()
+        // Finestra breve: nessun controllo continuo dopo la chiusura
+        reacquireUntil = Date().addingTimeInterval(20)
+    }
+
     private func openReacquireWindow() {
         reacquireUntil = Date().addingTimeInterval(Self.reacquireWindow)
     }

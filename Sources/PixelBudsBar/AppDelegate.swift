@@ -257,7 +257,7 @@ observeBluetoothReconnects()
             .sink { [weak self] snap in
                 guard let self else { return }
 lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
-                if snap.caseChargingKnown && snap.caseBattery > 0 {
+                if snap.caseChargingKnown && snap.caseBattery > 0 && !snap.caseStale && self.model.showsLiveData {
                     BudsViewModel.saveCaseBattery(snap.caseBattery)
                 }
             }
@@ -693,7 +693,16 @@ lowBatteryNotifier.process(snapshot: snap, isLive: self.model.showsLiveData)
                 win.center()
             }
             NSApp.setActivationPolicy(.regular)
+            // Dissolvenza leggera, solo quando la finestra era chiusa
+            let fade = !win.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            win.alphaValue = fade ? 0 : 1
             win.makeKeyAndOrderFront(nil)
+            if fade {
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0.15
+                    win.animator().alphaValue = 1
+                }
+            }
             NSApp.activate(ignoringOtherApps: true)
         } else {
             NSApp.setActivationPolicy(.regular)
