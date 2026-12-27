@@ -101,7 +101,7 @@
 
 ### Option 1 — Homebrew
 
-    brew install --cask mattiamonzo/tap/pixelbudsbar
+    brew install --cask mattiamonzo/tap/pixelbudsbar && xattr -cr /Applications/PixelBudsBar.app
 
 ### Option 2 — Prebuilt Release (`.dmg`)
 
