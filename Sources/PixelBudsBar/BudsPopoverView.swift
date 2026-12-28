@@ -72,6 +72,25 @@ struct BudsPopoverView: View {
 
             if let snap = model.snapshot {
                 let live = model.showsLiveData
+                if live && snap.isQuietMode {
+                    HStack(spacing: 8) {
+                        Image(systemName: "waveform")
+                            .foregroundStyle(.secondary)
+                        Text("Audio su un altro dispositivo")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Passa al Mac") { model.takeAudio() }
+                            .controlSize(.small)
+                            .disabled(model.isTakingAudio)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color.primary.opacity(0.06))
+                    )
+                }
                 if namingStyle == "apple2" {
                     AirStylePopoverView(
                         snap: snap,

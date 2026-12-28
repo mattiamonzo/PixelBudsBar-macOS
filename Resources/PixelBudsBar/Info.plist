@@ -21,7 +21,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.2.0</string>
+	<string>1.2.1</string>
 	<key>CFBundleVersion</key>
 	<string>5</string>
 	<key>LSMinimumSystemVersion</key>
@@ -38,5 +38,7 @@
 	<string>https://github.com/mattiamonzo/PixelBudsBar-macOS/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>/7pZCP2W5qpQ2IpnBjYj2mCrCpdXTbLdmUR8A0ZrjfU=</string>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
 </dict>
 </plist>

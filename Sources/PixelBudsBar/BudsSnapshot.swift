@@ -70,6 +70,9 @@ extension BudsViewModel {
         /// (hide the label rather than showing "Unknown"). Updated once per session
         /// shortly after the connection is established.
         var activeCodec: String?
+        /// True when the buds report audio is currently playing from another
+        /// connected host (multipoint quiet mode).
+        var isQuietMode: Bool = false
 
         /// Whether each bud is physically in the user's ear, as synthesised from
         /// proximity-sensor edge events streamed by `SubscribeToOobeActions`.

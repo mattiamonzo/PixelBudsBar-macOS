@@ -559,6 +559,30 @@ final class BudsViewModel: ObservableObject {
                     }
                 }
                 group.addTask { [conn] in
+                    let multipoint = MultipointService(connection: conn.service.connection, channel: conn.service.channel)
+                    do {
+                        let stream = try await multipoint.subscribeToQuietModeStatus()
+                        for try await isQuiet in stream {
+                            budsLog.info("quiet mode: \(isQuiet)")
+                            if Task.isCancelled { return }
+                            await MainActor.run {
+                                self.patchSnapshot { $0.isQuietMode = isQuiet }
+                            }
+                        }
+                    } catch {
+                        budsLog.error("quiet mode error: \(String(describing: error), privacy: .public)")
+                    }
+                    // Questo task non deve mai chiudere la sessione
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(3600))
+                    }
+                    // Questo task non deve mai chiudere la sessione: se il servizio
+                    // non c'è o lo stream finisce, resta in attesa dell'annullamento.
+                    while !Task.isCancelled {
+                        try? await Task.sleep(for: .seconds(3600))
+                    }
+                }
+                group.addTask { [conn] in
                     // Liveness heartbeat. When multipoint focus moves to another
                     // device (the phone), the RFCOMM link goes half-dead: the
                     // subscription streams stop delivering but never *end*, so
@@ -805,6 +829,30 @@ final class BudsViewModel: ObservableObject {
         }
     }
 
+    @Published private(set) var isTakingAudio = false
+
+    func takeAudio() {
+        // Un solo comando alla volta: premere a ripetizione manda in tilt le cuffie
+        guard !isTakingAudio, let conn = connection else { return }
+        isTakingAudio = true
+        let multipoint = MultipointService(connection: conn.service.connection, channel: conn.service.channel)
+        Task {
+            do {
+                try await multipoint.setSwitchingAllowed(false)
+                for _ in 0..<50 {
+                    if snapshot?.isQuietMode != true { break }
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                budsLog.info("quiet mode switch sent")
+            } catch {
+                budsLog.error("quiet mode switch error: \(String(describing: error), privacy: .public)")
+            }
+            try? await multipoint.setSwitchingAllowed(true)
+            try? await Task.sleep(for: .seconds(4))
+            isTakingAudio = false
+        }
+    }
+
     func patchSnapshot(_ mutate: (inout BudsSnapshot) -> Void) {
         guard var s = snapshot else { return }
         mutate(&s)
@@ -826,4 +874,6 @@ final class BudsViewModel: ObservableObject {
         s.updatedAt = Date()
         snapshot = s
     }
+
+
 }

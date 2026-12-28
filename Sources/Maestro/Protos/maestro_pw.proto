@@ -236,11 +236,13 @@ service Maestro {
 /* -- Multipoint Service ------------------------------------------------------------------------ */
 
 message QuietModeStatusEvent {
-    int32 source = 1;
+    bool quiet = 1;             // true if audio is currently played from another host
 }
 
+// Always use the address of this host (10 for Maestro A, 13 for Maestro B).
 message ForceMultipointSwitchMsg {
-    // TODO
+    int32 host = 1;
+    bool allow_switching = 2;   // false: switch to this host, true: allow switching again
 }
 
 service Multipoint {
